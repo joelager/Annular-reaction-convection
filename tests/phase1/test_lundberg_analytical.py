@@ -14,9 +14,9 @@ import math
 import numpy as np
 import pytest
 
-from data import lundberg_tables as T
-from lundberg_analytical import LundbergAnalytical
-from parameters import AnnulusParameters
+from annular_cvd.reference import lundberg_tables as T
+from annular_cvd.analytical.lundberg import LundbergAnalytical
+from annular_cvd.parameters import AnnulusParameters
 
 INF = math.inf
 R_STARS = (0.1, 0.25, 0.5)

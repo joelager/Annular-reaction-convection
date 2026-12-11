@@ -54,10 +54,16 @@ class AnnulusParameters:
     include_axial_diffusion: bool = False   # False: parabolic (Lundberg) limit
 
     # ----------------------------------------------------------- domain/mesh
-    x_max: float = 0.5              # domain length in xbar
+    x_max: float = 0.5              # downstream end of the domain in xbar (the wall step is at xbar = 0)
+    x_min: float = 0.0              # < 0 adds an upstream section [x_min, 0] ahead of the wall step (needed to see
+                                    # upstream preheating when axial conduction is on)
+    n_x_up: int = 60                # axial cells in the upstream section
+    upstream_wall: str = "adiabatic"    # upstream walls: "adiabatic" (natural BC) or "cold" (theta = 0)
     n_r: int = 40                   # cells across the gap
     n_x: int = 200                  # cells along the flow
     grading_x: float = 1.06         # geometric ratio of successive cell lengths (>1 grows away from inlet)
+    first_cell_x: float | None = 2e-5   # if given, size of the first axial cell; the ratio is then solved for
+                                        # (n_x and x_max fixed) and grading_x is ignored
     bump_r: float = 0.15            # Gmsh 'Bump' coefficient (<1 clusters toward both walls)
 
     # --------------------------------------------------------------- derived

@@ -40,6 +40,30 @@ INF = float("inf")
 # ---------------------------------------------------------------------------
 PAPER_MISPRINTS = {
     # (table, r_star, row_key, column): (printed, corrected, reason)
+    ("T12", 0.02, 0.1, "Phi_oo"): (
+        8.346, 0.8346,
+        "decimal point slip; Nu_oo*(1-theta_mo) = 3.439*0.2427 = 0.8347"),
+    ("T12", 0.02, 0.25, "Phi_oo"): (
+        5.123, 0.5123,
+        "decimal point slip; Nu_oo*(1-theta_mo) = 2.971*0.1725 = 0.5125"),
+    ("T12", 0.02, INF, "Phi_oo"): (
+        5.010, 0.5010,
+        "decimal point slip; Nu_oo*(1-theta_mo) = 2.947*0.1700 = 0.5010"),
+    ("T12", 0.25, 0.0025, "Nu_oo"): (
+        1.300, 8.300,
+        "printed '1.300'; Phi_oo/(1-theta_mo) = 7.514/0.905 = 8.303 (and 7.862, 6.341 on neighbouring rows)"),
+    ("T12", 0.1, 0.05, "theta_mo"): (
+        0.5148, 0.575,
+        "printed '0.5148'; 1 - Phi_oo/Nu_oo = 1 - 1.669/3.927 = 0.5750 (neighbours 0.4148, 0.7005)"),
+    ("T17", 0.25, 0.1, "theta_mi"): (
+        0.05780, 0.05575,
+        "digit slip; theta_ii - 1/Nu_ii = 0.1978 - 1/7.040 = 0.05575 (neighbours 0.03572, 0.07380)"),
+    ("T12", 0.5, 0.1, "x"): (
+        0.01, 0.1,
+        "x_bar printed as '0.01' between 0.05 and 0.25; must be 0.1"),
+    ("T17", 0.05, 0.025, "x"): (
+        0.25, 0.025,
+        "x_bar printed as '0.25' between 0.01 and 0.05 (and 0.25 appears again two rows later); must be 0.025"),
     ("T11", 0.5, 0.1, "Phi_oi"): (
         -0.1315, -1.315,
         "decimal point slip; Nu_oi*theta_mi = 3.372*0.3901 = 1.315"),
@@ -69,10 +93,24 @@ KNOWN_INCONSISTENCIES = {
     ("T4", 0.02, 0, "lam"):
         "printed lambda^2=2.536 -> lambda=1.5925, but 1.529 is printed. "
         "VERDICT (SciPy): lambda^2 = 2.536 is right, so lambda is the misprint (1.592).",
-    ("T11", 0.1, 0.01, "Nu_oi"):
-        "printed Nu_oi=0.0641 but -Phi_oi/theta_mi = 0.00303/0.0613 = 0.0494. "
-        "VERDICT (SciPy): Phi_oi = -0.003927 and Nu_oi = 0.06405, so Nu_oi is "
-        "right and the printed Phi_oi (-0.00303) is the misprint.",
+    ("T11", 0.1, 0.01, "Phi_oi"):
+        "printed -0.00303 but Nu_oi*theta_mi = 0.0641*0.0613 = 0.00393. "
+        "VERDICT (SciPy): Phi_oi = -0.003927 and Nu_oi = 0.06405, so the printed Nu_oi is "
+        "right and the printed Phi_oi is the misprint.",
+    ("T12", 0.25, 0.005, "theta_mo"):
+        "printed 0.144, but 1 - Phi_oo/Nu_oo = 1 - 5.717/6.698 = 0.1465. "
+        "VERDICT (SciPy): theta_mo = 0.1466, so the printed 0.144 is a misprint.",
+    ("T12", 0.5, 0.025, "Nu_io"):
+        "printed 1.835, but -Phi_io/theta_mo = 0.6424/0.3407 = 1.886. "
+        "VERDICT (SciPy): Nu_io = 1.884, so the printed 1.835 is a digit slip; kept as printed.",
+    ("T12", 0.02, 0.01, "Nu_io"):
+        "printed Nu_io = 0.467 but -Phi_io/theta_mo = 0.146/0.2566 = 0.569. SciPy gives Phi_io = -0.0710, "
+        "Nu_io = 0.277: neither printed value is confirmed (exponentially small quantity at small r*, "
+        "Lundberg quotes 1-5 % at best); kept as printed.",
+    ("T12", 0.25, 0.01, "Phi_io"):
+        "printed -0.9292, but Nu_io*theta_mo = 0.1301*0.225 = 0.0293 (the row below is -0.8961 at x=0.025). "
+        "VERDICT (SciPy): Phi_io = -0.0296, so the printed value is a misprint (digits '0.0293' garbled); "
+        "kept as printed.",
     ("T18", 0.02, 0.0001, "Nu_oo"): "Nu_oo disagrees with 1/(theta_oo-theta_mo) for r*=0.02, x<=0.05",
     ("T18", 0.02, 0.001, "Nu_oo"): "see above",
     ("T18", 0.02, 0.0025, "Nu_oo"): "see above",
@@ -286,14 +324,180 @@ TABLE18_FOURTH_KIND_OUTER_HEATED = {
 
 
 # ---------------------------------------------------------------------------
+# Table 12: first kind, temperature step at the OUTER wall  O(T_w, T_e)
+#   outer wall at theta = 1, inner wall and inlet at theta = 0.
+# Row: (x, Phi_oo, Phi_io, theta_mo, Nu_oo, Nu_io)
+# (The r* = 1.0 block, printed on the next page, is not transcribed: r* = 1 is
+#  the parallel-plate limit, which the annulus code does not cover.)
+# ---------------------------------------------------------------------------
+TABLE12_COLUMNS = ("x", "Phi_oo", "Phi_io", "theta_mo", "Nu_oo", "Nu_io")
+
+TABLE12_FIRST_KIND_OUTER_STEP = {
+    0.02: [
+        (0.0001, 23.0,   None,   0.015,  23.3,  None),
+        (0.001,  9.961,  None,   0.062,  10.6,  None),
+        (0.0025, 6.996,  None,   0.110,  7.862, None),
+        (0.005,  5.270,  None,   0.169,  6.341, None),
+        (0.01,   3.880,  -0.146, 0.2566, 5.220, 0.467),
+        (0.025,  2.434,  -3.545, 0.4324, 4.288, 8.199),
+        (0.05,   1.537,  -12.08, 0.6053, 3.895, 19.69),
+        (0.1,    0.8346, -20.82, 0.7573, 3.439, 27.50),   # Phi_oo: see PAPER_MISPRINTS
+        (0.25,   0.5123, -24.90, 0.8275, 2.971, 30.09),   # Phi_oo: see PAPER_MISPRINTS
+        (INF,    0.5010, -25.05, 0.8300, 2.947, 30.18),   # Phi_oo: see PAPER_MISPRINTS
+    ],
+    0.05: [
+        (0.0001, 23.3,   None,   0.014,  23.6,  None),
+        (0.001,  10.1,   None,   0.060,  10.8,  None),
+        (0.0025, 7.103,  None,   0.108,  7.962, None),
+        (0.005,  5.355,  None,   0.1669, 6.420, None),
+        (0.01,   3.951,  -0.0419, 0.2525, 5.286, 0.166),
+        (0.025,  2.491,  -2.0299, 0.4261, 4.341, 4.763),
+        (0.05,   1.590,  -6.577, 0.5933, 3.910, 11.08),
+        (0.1,    0.9151, -10.87, 0.7319, 3.413, 14.85),
+        (0.25,   0.6414, -12.63, 0.7884, 3.031, 16.03),   # minus sign not legible in the scan; sign from physics
+        (INF,    0.6342, -12.68, 0.7899, 3.018, 16.05),
+    ],
+    0.1: [
+        (0.0001, 23.6,   None,   0.013,  23.9,  None),
+        (0.001,  10.27,  None,   0.058,  10.9,  None),
+        (0.0025, 7.227,  None,   0.104,  8.070, None),
+        (0.005,  5.461,  None,   0.161,  6.508, None),
+        (0.01,   4.044,  -0.0379, 0.2453, 5.358, 0.154),
+        (0.025,  2.571,  -1.408, 0.4148, 4.394, 3.394),
+        (0.05,   1.669,  -4.306, 0.575,  3.927, 7.490),   # theta_mo: see PAPER_MISPRINTS
+        (0.1,    1.021,  -6.859, 0.7005, 3.413, 9.791),
+        (0.25,   0.7865, -7.779, 0.7465, 3.102, 10.44),
+        (INF,    0.7817, -7.817, 0.7474, 3.095, 10.45),   # minus sign not legible; sign from physics
+    ],
+    0.25: [
+        (0.0001, 24.1,   None,   0.01176, 24.4,  None),
+        (0.001,  10.61,  None,   0.053,  11.20, None),
+        (0.0025, 7.514,  None,   0.095,  8.300, None),    # Nu_oo: see PAPER_MISPRINTS
+        (0.005,  5.717,  None,   0.144,  6.698, None),
+        (0.01,   4.277,  -0.9292, 0.225, 5.517, 0.1301),
+        (0.025,  2.786,  -0.8961, 0.3827, 4.513, 2.341),
+        (0.05,   1.884,  -2.559, 0.5283, 3.995, 4.843),
+        (0.1,    1.276,  -3.897, 0.6347, 3.493, 6.140),   # minus sign not legible; sign from physics
+        (0.25,   1.084,  -4.321, 0.6683, 3.270, 6.466),
+        (INF,    1.082,  -4.328, 0.6688, 3.267, 6.471),
+    ],
+    0.5: [
+        (0.0001, 25.0,   None,   0.0098, 25.2,  None),
+        (0.001,  11.08,  None,   0.045,  11.6,  None),
+        (0.0025, 7.919,  None,   0.082,  8.627, None),
+        (0.005,  6.086,  None,   0.128,  6.978, None),
+        (0.01,   4.621,  -0.0232, 0.198, 5.760, 0.117),
+        (0.025,  3.108,  -0.6424, 0.3407, 4.716, 1.835),
+        (0.05,   2.203,  -1.769, 0.4714, 4.169, 3.752),
+        (0.1,    1.615,  -2.631, 0.5631, 3.696, 4.672),   # x: see PAPER_MISPRINTS
+        (0.25,   1.444,  -2.882, 0.5897, 3.521, 4.888),
+        (INF,    1.442,  -2.885, 0.5900, 3.518, 4.890),
+    ],
+}
+
+# ---------------------------------------------------------------------------
+# Table 17: fourth kind, INNER wall heated  I(q_w, T_e)
+#   unit heat flux at the inner wall (Phi_ii = 1), outer wall at the entrance
+#   temperature (theta_oi = 0).
+# Row: (x, theta_ii, Phi_oi, theta_mi, Nu_ii, Nu_oi)
+# "0.0_5 7848" (subscript = number of zeros) is stored as 7.848e-6.
+# ---------------------------------------------------------------------------
+TABLE17_COLUMNS = ("x", "theta_ii", "Phi_oi", "theta_mi", "Nu_ii", "Nu_oi")
+
+TABLE17_FOURTH_KIND_INNER_HEATED = {
+    0.02: [
+        (0.0001, 0.0103,  None,      7.848e-6, 97.3,  None),
+        (0.001,  0.0181,  None,      7.843e-5, 55.4,  None),
+        (0.0025, 0.02159, None,      1.960e-4, 46.75, None),
+        (0.005,  0.02427, None,      3.921e-4, 41.88, None),
+        (0.01,   0.02703, -2.38e-5,  7.843e-4, 38.09, 0.0302),
+        (0.025,  0.03090, -0.001645, 0.001926, 34.51, 0.8541),
+        (0.05,   0.03406, -0.006855, 0.003470, 32.69, 1.975),
+        (0.1,    0.03725, -0.01394,  0.005268, 31.26, 2.646),
+        (0.25,   0.03966, -0.01942,  0.006640, 30.28, 2.924),
+        (INF,    0.03991, -0.02000,  0.006785, 30.18, 2.947),
+    ],
+    0.05: [
+        (0.0001, 0.0160,  None,      1.904e-5, 62.4,  None),
+        (0.001,  0.0298,  None,      1.904e-4, 33.8,  None),
+        (0.0025, 0.03658, None,      4.761e-4, 27.70, None),
+        (0.005,  0.04253, None,      9.523e-4, 24.21, None),
+        (0.01,   0.04837, -6.96e-5,  0.001904, 21.52, 0.0365),
+        (0.025,  0.05722, -0.004218, 0.004671, 19.02, 0.9028),   # x: see PAPER_MISPRINTS
+        (0.05,   0.06467, -0.01715,  0.008415, 17.77, 2.038),
+        (0.1,    0.07232, -0.03472,  0.01279,  16.79, 2.713),
+        (0.25,   0.07819, -0.04849,  0.01619,  16.12, 2.995),
+        (INF,    0.07883, -0.05000,  0.01656,  16.05, 3.018),
+    ],
+    0.1: [
+        (0.0001, 0.0195,  None,      3.636e-5, 51.5,  None),
+        (0.001,  0.0399,  None,      3.636e-4, 25.3,  None),
+        (0.0025, 0.05083, None,      9.090e-4, 20.03, None),
+        (0.005,  0.06023, None,      0.001818, 17.12, None),
+        (0.01,   0.07074, -1.52e-4,  0.003636, 14.90, 0.0418),
+        (0.025,  0.08658, -0.008401, 0.008916, 12.87, 0.9422),
+        (0.05,   0.1003,  -0.03368,  0.01609,  11.86, 2.093),
+        (0.1,    0.1149,  -0.06840,  0.02462,  11.07, 2.777),
+        (0.25,   0.1265,  -0.09664,  0.03149,  10.52, 3.069),
+        (INF,    0.1279,  -0.10000,  0.03230,  10.45, 3.095),
+    ],
+    0.25: [
+        (0.0001, 0.0247,  None,      8.000e-5, 40.6,  None),
+        (0.001,  0.0535,  None,      8.000e-4, 19.0,  None),
+        (0.0025, 0.07081, None,      0.002000, 14.53, None),
+        (0.005,  0.08679, None,      0.004000, 12.08, None),
+        (0.01,   0.1058,  -3.97e-4,  0.007998, 10.225, 0.0497),
+        (0.025,  0.1366,  -0.01961,  0.01963,  8.548, 0.9989),
+        (0.05,   0.1654,  -0.07824,  0.03572,  7.709, 2.189),
+        (0.1,    0.1978,  -0.1622,   0.05575,  7.040, 2.908),   # theta_mi: see PAPER_MISPRINTS
+        (0.25,   0.2266,  -0.2384,   0.07380,  6.540, 3.231),
+        (INF,    0.2310,  -0.2500,   0.07652,  6.471, 3.267),
+    ],
+    0.5: [
+        (0.0001, 0.0289,  None,      1.333e-4, 34.9,  None),
+        (0.001,  0.0623,  None,      0.001333, 16.41, None),
+        (0.0025, 0.0842,  None,      0.003333, 12.38, None),
+        (0.005,  0.1054,  None,      0.006666, 10.13, None),
+        (0.01,   0.1319,  -7.29e-4,  0.01333,  8.437, 0.0545),
+        (0.025,  0.1776,  -0.03466,  0.03285,  6.908, 1.055),
+        (0.05,   0.2232,  -0.1398,   0.06040,  6.139, 2.315),
+        (0.1,    0.2784,  -0.2994,   0.09680,  5.505, 3.093),
+        (0.25,   0.3349,  -0.4658,   0.1343,   4.985, 3.466),
+        (INF,    0.3465,  -0.5000,   0.1420,   4.890, 3.518),
+    ],
+}
+
+
+# ---------------------------------------------------------------------------
 # Convenience accessors
 # ---------------------------------------------------------------------------
+#: table column -> key of ``LundbergAnalytical.evaluate`` (and of the MOL / FEM solvers) for every table
+RESULT_KEYS = {
+    "T11": dict(Phi_ii="Phi_i", Phi_oi="Phi_o", theta_mi="theta_m", Nu_ii="Nu_i", Nu_oi="Nu_o"),
+    "T12": dict(Phi_oo="Phi_o", Phi_io="Phi_i", theta_mo="theta_m", Nu_oo="Nu_o", Nu_io="Nu_i"),
+    "T17": dict(theta_ii="theta_i", Phi_oi="Phi_o", theta_mi="theta_m", Nu_ii="Nu_i", Nu_oi="Nu_o"),
+    "T18": dict(theta_oo="theta_o", Phi_io="Phi_i", theta_mo="theta_m", Nu_oo="Nu_o", Nu_io="Nu_i"),
+}
+
+_TABLES = {
+    "T11": (TABLE11_FIRST_KIND_INNER_STEP, TABLE11_COLUMNS),
+    "T12": (TABLE12_FIRST_KIND_OUTER_STEP, TABLE12_COLUMNS),
+    "T17": (TABLE17_FOURTH_KIND_INNER_HEATED, TABLE17_COLUMNS),
+    "T18": (TABLE18_FOURTH_KIND_OUTER_HEATED, TABLE18_COLUMNS),
+}
+
+#: Lundberg's four fundamental solutions -> (table name, analytical-solver kind key)
+KIND_TO_TABLE = {"1i": "T11", "1o": "T12", "4i": "T17", "4o": "T18"}
+
+
 def table_rows(table, r_star):
-    """Return ``table[r_star]`` as a list of dicts keyed by the column names."""
-    if table is TABLE11_FIRST_KIND_INNER_STEP:
-        cols = TABLE11_COLUMNS
-    elif table is TABLE18_FOURTH_KIND_OUTER_HEATED:
-        cols = TABLE18_COLUMNS
-    else:
-        raise ValueError("table_rows only supports Table 11 and Table 18 dictionaries")
-    return [dict(zip(cols, row)) for row in table[r_star]]
+    """Return ``table[r_star]`` as a list of dicts keyed by the column names.
+
+    ``table`` is one of the table dictionaries, or its name ("T11", "T12", "T17", "T18").
+    """
+    if isinstance(table, str):
+        table = _TABLES[table][0]
+    for tdict, cols in _TABLES.values():
+        if table is tdict:
+            return [dict(zip(cols, row)) for row in table[r_star]]
+    raise ValueError("table_rows supports Tables 11, 12, 17 and 18 only")

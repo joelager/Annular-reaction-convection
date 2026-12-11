@@ -1,0 +1,11 @@
+[project]
+name = "annular-cvd"
+version = "0.1.0"
+description = "Annular-flow heat transfer and silane CVD reactor modelling with FEniCSx"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+# the package is used straight from the source tree (no install): make `import annular_cvd` work from anywhere
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"

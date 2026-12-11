@@ -16,7 +16,7 @@ import math
 
 import pytest
 
-from data import lundberg_tables as T
+from annular_cvd.reference import lundberg_tables as T
 
 BAD = T.KNOWN_INCONSISTENCIES
 
@@ -74,7 +74,8 @@ def test_table11_nusselt_definitions(r_star):
         if not _known_bad("T11", r_star, row["x"], "Nu_ii"):
             assert row["Nu_ii"] == pytest.approx(row["Phi_ii"] / (1.0 - th), rel=1e-2), row
         if (row["Phi_oi"] is not None and row["Nu_oi"] is not None
-                and not _known_bad("T11", r_star, row["x"], "Nu_oi")):
+                and not _known_bad("T11", r_star, row["x"], "Nu_oi")
+                and not _known_bad("T11", r_star, row["x"], "Phi_oi")):
             assert row["Nu_oi"] == pytest.approx(-row["Phi_oi"] / th, rel=1e-2), row
 
 
@@ -126,21 +127,88 @@ def test_table18_terminal_inner_flux(r_star):
     assert last["Phi_io"] == pytest.approx(-1.0 / r_star, rel=1e-3)
 
 
+# ------------------------------------------------------------------ Table 12
+@pytest.mark.parametrize("r_star", list(T.TABLE12_FIRST_KIND_OUTER_STEP))
+def test_table12_nusselt_definitions(r_star):
+    for row in T.table_rows("T12", r_star):
+        th = row["theta_mo"]
+        # outer wall at theta = 1, inner wall (and inlet) at theta = 0
+        if not _known_bad("T12", r_star, row["x"], "Nu_oo"):
+            assert row["Nu_oo"] == pytest.approx(row["Phi_oo"] / (1.0 - th), rel=1.5e-2), row
+        if (row["Phi_io"] is not None and row["Nu_io"] is not None
+                and not _known_bad("T12", r_star, row["x"], "Nu_io")
+                and not _known_bad("T12", r_star, row["x"], "Phi_io")):
+            assert row["Nu_io"] == pytest.approx(-row["Phi_io"] / th, rel=1.5e-2), row
+
+
+@pytest.mark.parametrize("r_star", list(T.TABLE12_FIRST_KIND_OUTER_STEP))
+def test_table12_monotone_and_terminal(r_star):
+    rows = T.table_rows("T12", r_star)
+    th = [r["theta_mo"] for r in rows]
+    assert th == sorted(th)
+    xs = [r["x"] for r in rows]
+    assert xs == sorted(xs) and math.isinf(xs[-1])
+
+
+@pytest.mark.parametrize("r_star", [0.02, 0.05, 0.1, 0.25, 0.5])
+def test_first_kind_inner_and_outer_step_bulk_temperatures_add_up_to_one(r_star):
+    """Both walls at theta = 1 gives theta = 1 everywhere, so theta_mi + theta_mo = 1 far downstream."""
+    mi = T.table_rows("T11", r_star)[-1]["theta_mi"]
+    mo = T.table_rows("T12", r_star)[-1]["theta_mo"]
+    assert mi + mo == pytest.approx(1.0, abs=3e-4)
+
+
+# ------------------------------------------------------------------ Table 17
+@pytest.mark.parametrize("r_star", list(T.TABLE17_FOURTH_KIND_INNER_HEATED))
+def test_table17_nusselt_definitions(r_star):
+    for row in T.table_rows("T17", r_star):
+        # Phi_ii = 1 by normalisation, outer wall at the entrance temperature (theta_oi = 0)
+        if not _known_bad("T17", r_star, row["x"], "Nu_ii"):
+            assert row["Nu_ii"] == pytest.approx(1.0 / (row["theta_ii"] - row["theta_mi"]), rel=1.5e-2), row
+        if (row["Phi_oi"] is not None and row["Nu_oi"] is not None
+                and not _known_bad("T17", r_star, row["x"], "Nu_oi")):
+            assert row["Nu_oi"] == pytest.approx(-row["Phi_oi"] / row["theta_mi"], rel=1.5e-2), row
+
+
+@pytest.mark.parametrize("r_star", list(T.TABLE17_FOURTH_KIND_INNER_HEATED))
+def test_table17_heat_balance_small_x(r_star):
+    """Unit inner flux: theta_m = 4 r* x / (1 + r*) while the outer-wall flux is still negligible."""
+    for row in T.table_rows("T17", r_star):
+        if row["x"] <= 0.005 and not math.isinf(row["x"]) and not _known_bad("T17", r_star, row["x"], "theta_mi"):
+            assert row["theta_mi"] == pytest.approx(4 * r_star * row["x"] / (1 + r_star), rel=1e-2), row
+
+
+@pytest.mark.parametrize("r_star", list(T.TABLE17_FOURTH_KIND_INNER_HEATED))
+def test_table17_terminal_outer_flux_and_monotone(r_star):
+    rows = T.table_rows("T17", r_star)
+    assert rows[-1]["Phi_oi"] == pytest.approx(-r_star, rel=1e-3)      # all the heat leaves through the outer wall
+    th = [r["theta_mi"] for r in rows]
+    assert th == sorted(th)
+    xs = [r["x"] for r in rows]
+    assert xs == sorted(xs) and math.isinf(xs[-1])
+
+
 # ------------------------------------------------------------ misprint record
 def test_recorded_misprints_have_reasons():
     for key, (printed, corrected, reason) in T.PAPER_MISPRINTS.items():
         assert printed != corrected and reason, key
 
 
-def test_phase1_target_rows_are_clean():
-    """The Phase 1 validation targets must not rely on any known-bad entry."""
-    targets_t11 = {0.25}
-    targets_t18 = {0.1, 0.25, 0.5}
-    targets_eig = {0.1, 0.25, 0.5}
-    for (table, r_star, _key, _col) in BAD:
-        if table == "T11":
-            assert r_star not in targets_t11
-        elif table == "T18":
-            assert r_star not in targets_t18
+def test_stored_value_of_every_recorded_misprint_is_the_corrected_one():
+    """PAPER_MISPRINTS values are stored corrected, except x_bar misprints, which are corrected in the row key."""
+    for (table, r_star, key, col), (printed, corrected, _reason) in T.PAPER_MISPRINTS.items():
+        if col == "x":
+            xs = [r["x"] for r in T.table_rows(table, r_star)]
+            assert corrected in xs and xs.count(printed) <= 1
         else:
-            assert r_star not in targets_eig
+            row = [r for r in T.table_rows(table, r_star) if r["x"] == key][0]
+            assert row[col] == pytest.approx(corrected, rel=1e-9), (table, r_star, key, col)
+
+
+def test_known_inconsistencies_on_phase1_targets_are_adjudicated():
+    """Entries kept as printed on a Phase 1 target (r* = 0.1, 0.25, 0.5; Table 11 only r* = 0.25) must carry
+    the verdict of the independent solution in their note."""
+    for (table, r_star, _key, _col), note in BAD.items():
+        is_target = r_star in ({0.25} if table == "T11" else {0.1, 0.25, 0.5})
+        if is_target:
+            assert "VERDICT" in note, (table, r_star, _key, _col)

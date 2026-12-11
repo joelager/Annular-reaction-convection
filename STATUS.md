@@ -1,133 +1,150 @@
 # Project Status / Handoff
 
-Last updated at the end of session 1. Read this first when resuming.
+Last updated at the end of Phase 1 (session 2). Read this first when resuming; project layout and conventions are in
+[`README.md`](README.md), machine/interpreter notes in [`ENVIRONMENT.md`](ENVIRONMENT.md).
 
 ## TL;DR
 
-- **Phase 1, Steps A and B are done and tested (101 tests passing).**
-- **Steps C, D and E (mesh builder, DOLFINx solver, FEM-vs-analytical verification) have NOT been started.** You asked me to stop after A and B.
-- Nothing has been committed to git. Nothing has been pushed.
+- **Phase 1 is complete and SIGNED OFF by you** (end of session 2). 342 tests pass (about 45 s).
+- All four of Lundberg's fundamental solutions (1st kind inner/outer temperature step, 4th kind inner/outer flux) are
+  implemented three independent ways (analytical eigenfunction series, method of lines, FEniCSx) and the analytical
+  solution is checked against every printed value of Tables 11, 12, 17 and 18 for r* = 0.1, 0.25, 0.5.
+- Axial conduction is implemented in the FEM solver and studied for your reactor (Pe = 13.66), see below.
+- **Phase 2 has not been started.** It is unblocked now that Phase 1 is signed off; see "Open items" for what to decide first.
+- You are making the git commit of Phase 1 yourself (see "Suggested commit").
 
 ## How to run things
 
-Always use the conda env named in `ENVIRONMENT.md` (no venv, `larch2024` is not used):
-
 ```bash
-PY=/Users/jwager/miniforge3/envs/fenicsx-011/bin/python
-cd /Users/jwager/Developer/Annular-reaction-convection
-$PY -m pytest tests -q                       # expect: 101 passed
-$PY tools/render_pdf_pages.py "Literature/Lundberg 1963.pdf" /tmp/lund   # PNGs of every page
+PY=/path/to/miniforge3/envs/<env>/bin/python     # Intel Mac: /Users/jwager/miniforge3/envs/fenicsx-011/bin/python
+cd <project root>
+$PY -m pytest tests -q                           # expect: 342 passed
+$PY examples/phase1/phase1_verification.py       # all four kinds: table, 5 figures, summary (--quick for a fast run)
+$PY examples/phase1/axial_diffusion_study.py     # axial conduction, reactor case + Pe sweep
+$PY examples/phase1/compare_solvers.py           # r* = 0.25 inner step: table vs analytical vs MOL vs FEniCSx
+$PY examples/phase1/two_wall_fixed_temperature.py
 ```
 
-Tests must be run from the project root, because the modules import each other as top-level
-names (`from parameters import ...`, `from data import ...`).
+Outputs go to `examples/output/phase1/` (git-ignored; regenerate with the commands above).
 
-## What exists
+## Results
 
-| File | Purpose | State |
+### Analytical solution vs the printed tables (all four kinds)
+
+`examples/output/phase1/verification_summary.txt`, 498 printed values, worst relative deviation per table and r*:
+
+| Table / kind | driven-wall and bulk quantities, x >= 1e-3 | induced-wall quantities, x >= 1e-3 | x < 1e-3 |
+|---|---|---|---|
+| T11 `1i` (1st kind, inner step) | <= 0.3 % | <= 3.0 % | <= 0.9 % |
+| T12 `1o` (1st kind, outer step) | <= 0.11 % | <= 4.0 % | <= 0.4 % |
+| T17 `4i` (4th kind, inner heated) | <= 1.0 % | <= 1.7 % | <= 8.7 % |
+| T18 `4o` (4th kind, outer heated) | <= 0.5 % | <= 0.9 % | <= 3.2 % |
+
+(Eigenvalues, Tables 2, 4, 5: within 0.15 %.) The larger numbers are all in the regimes where Lundberg himself says his
+values are weaker: exponentially small induced fluxes, and x_bar <= 1e-3 where the high-mode constants were extrapolated.
+The tolerances used by the tests (`tests/phase1/test_analytical_all_kinds.py`) are 1.5 % driven, 6 % induced at
+x <= 0.01, 10 % for x < 1e-3. The analytical solution also satisfies the exact heat balance
+`d(theta_m)/dx = 4 (r* Phi_i + Phi_o)/(1 + r*)` for all four kinds, independent of the tables.
+
+### FEniCSx solver vs analytical (parabolic limit, P2, first axial cell 2e-5)
+
+| Mesh (n_r x n_x) | theta_m error (x >= 1e-2) | driven-wall Nu error |
 |---|---|---|
-| `agentic_coding_prompt_annular_cvd_reactor_in_fenicsx.md` | Original multi-phase project prompt | Unchanged |
-| `ENVIRONMENT.md` | Interpreter and package notes | Updated (PyMuPDF, pytest) |
-| `PHASE1_PLAN.md` | Plan for Steps A-E with a status table at the top | Updated |
-| `STATUS.md` | This handoff | New |
-| `parameters.py` | `AnnulusParameters` dataclass: r*, Pe/Re/Pr, Lamb profile `ubar`, Lundberg weight `weight`, axial coefficient, mesh grading fields | Done, used by Step B; mesh fields are unused until Step C |
-| `lundberg_analytical.py` | `LundbergAnalytical`: Chebyshev-collocation Sturm-Liouville solve plus eigenfunction series | Done |
-| `data/lundberg_tables.py` | Reference values transcribed from page images of Lundberg 1963 | Done |
-| `data/__init__.py`, `tests/__init__.py` | Package markers | Done |
-| `tests/test_reference_data.py` | 38 self-consistency tests on the transcription (no solver) | Passing |
-| `tests/test_lundberg_analytical.py` | 63 tests of the SciPy solution against the paper | Passing |
-| `tools/render_pdf_pages.py` | Renders PDF pages to PNG with PyMuPDF | New |
-| `Sources/*.ipynb` | Legacy classic-dolfin notebooks | Only the first was read |
-| `Literature/*.pdf` | Six papers | Only Lundberg 1963 and LBNL-56760 were read |
+| 20 x 75 | ~2e-3 | ~3e-4 |
+| 40 x 150 | ~1e-4 | ~9e-5 |
+| 80 x 300 | ~1e-5 | ~2e-5 |
 
-Not created yet (planned): `mesh_builder.py`, `solvers/lundberg.py`, `examples/phase1_verification.py`.
+Observed convergence order about 2 (`fig_mesh_convergence.png`). All four kinds reproduce the analytical solution; the
+imposed unit flux of the fourth-kind cases is recovered by the computed wall gradient to 3e-3 (40 x 150), and the
+integrated heat balance closes to 3e-3. Plain Galerkin needed no stabilisation: a small undershoot (-5e-5 on 40 x 150,
+where the exact theta is ~1e-7) sits ahead of the thermal front and shrinks with refinement; the nodal maximum can
+exceed 1 by a few percent only at the corner (r*, 0) on fine meshes (single node, does not affect theta_m or Nu).
+**The first axial cell must stay small** (<= 1e-4): with 5e-4 or more the wall flux is badly wrong at small x_bar.
 
-## Results so far
+### MOL solver (your notebook method, dimensionless, finite volume, Radau)
 
-Step B, `LundbergAnalytical` versus the published tables. The default solve uses N = 240 collocation points and keeps
-about 110 certified modes at r* = 0.25.
+Agrees with the analytical theta_m to ~1e-4 (cosine grid, N = 200) and ~1e-2 at x = 1e-4 for the uniform N = 100 grid
+of the notebook. Only the two first-kind cases are provided (`"1i"`, `"1o"` via wall temperatures).
 
-| Quantity | Result |
-|---|---|
-| Eigenvalues lambda^2, Tables 2, 4, 5, r* = 0.1, 0.25, 0.5 | all within 0.15 % of the printed values |
-| Table 11 (first kind, inner step), r* = 0.25: theta_m, Phi_ii, Nu_ii | within 0.5 % at every printed x_bar |
-| Table 11, r* = 0.25: induced outer-wall flux Phi_oi, Nu_oi | within 0.5 % for x_bar > 0.01, 5 % at x_bar <= 0.01 (exponentially small difference of nearly equal terms) |
-| Fully developed theta_m, first kind | 0.331197 vs printed 0.3312 at r* = 0.25; 0.40982 vs printed 0.4099 at r* = 0.5 |
-| Table 18 (fourth kind, outer wall heated), r* = 0.1, 0.25, 0.5 | within 1.5 % for x_bar >= 0.001; 4 % at x_bar = 1e-4 |
-| Heat balance theta_m = 4x/(1+r*) at small x, fourth kind | holds to 0.1 % |
-| Terminal inner flux Phi_io = -1/r*, fourth kind | holds to 1e-6 |
+### Axial conduction (r* = 0.25, inner wall hot, outer wall at T_e)
 
-The analytical solution is also the oracle for Step D: the FEniCSx solver should reproduce it.
+Reactor case from the notebook: r_i = 2 mm, r_o = 8 mm, D_h = 12 mm, H2 at 2 L/min with 300 K properties
+(alpha = 1.554e-4 m2/s), so Pe = 13.66 and the axial coefficient is c = 2.4e-3. The coefficient
+`1/(4 (1-r*)^2 Pe^2)` was verified against the dimensional equation (`tests/phase1/test_axial_coefficient.py`).
+Results are mesh-converged to ~1e-4. Two inlet treatments give different answers:
+
+- **D (notebook set-up):** inlet at T_e exactly at the start of the hot wall.
+- **U:** gas enters far upstream and the walls upstream of the step are adiabatic, so axial conduction can pre-heat the
+  gas ahead of the hot section (physically relevant when the heated zone is preceded by gas-filled tube).
+
+| Pe | theta_m at z* = 0.01: parabolic / D / U | z*(theta_m = 0.9 fd): parabolic / D / U | theta_m just upstream of step, fraction of fd | upstream preheat length (1 %), D_h |
+|---|---|---|---|---|
+| 1 | 0.092 / 0.018 / 0.272 | 0.080 / 0.42 / 0.12 | 0.81 | 4.3 |
+| 3 | 0.092 / 0.043 / 0.217 | 0.080 / 0.17 / 0.10 | 0.61 | 1.3 |
+| **13.66** | **0.092 / 0.080 / 0.122** | **0.080 / 0.089 / 0.082** | **0.18** | **0.24** |
+| 30 | 0.092 / 0.087 / 0.102 | 0.080 / 0.083 / 0.080 | 0.074 | 0.10 |
+| 100 | 0.092 / 0.091 / 0.094 | 0.080 / 0.0805 / 0.0801 | 0.020 | 0.02 |
+| 1000 | 0.092 / 0.092 / 0.092 | 0.080 / 0.080 / 0.080 | 0.0007 | 0 |
+
+At Pe = 13.66 the fully developed value is unchanged and only the approach to it differs: with the inlet at the step,
+theta_m(0.01) is 14 % lower than parabolic and the 90 % point moves from z* = 0.080 to 0.089 (+11 %); with a far-upstream
+inlet the gas is at 18 % of its final bulk value at the step (pre-heated over about 0.24 D_h, about 3 mm), theta_m(0.01) is
+33 % higher, and the 90 % point is 2 % later. The deviation decays roughly as 1/Pe (about 1 % at Pe = 100).
+
+Caveats: (1) Pe uses 300 K properties; at CVD temperatures alpha grows faster than the gas speed, so the local Pe in the
+hot zone is lower (rough guess: factor 2-3, not computed) and axial conduction matters more: Phase 3 should quantify
+it. (2) Only conduction of heat; axial diffusion of silane has its own Pe_mass = U D_h / D_SiH4 (not computed).
+(3) Natural (zero-gradient) outlet, domain at least 4 D_h long.
 
 ## Findings you should know about
 
-1. **The OCR text layer of `Lundberg 1963.pdf` is unreliable for digits.** All numbers were read from page
-   images. The transcription is cross-checked with the paper's own relations (Nu definition, heat balance, lambda vs
-   lambda^2, terminal values), and the 38 tests in `tests/test_reference_data.py` enforce those relations.
-2. **The paper contains misprints.** They are recorded in `data/lundberg_tables.py`:
-   - `PAPER_MISPRINTS` (value *corrected* in the data): Table 11 r* = 0.5 `Phi_oi` at x = 0.1, 0.25, inf (decimal-point
-     slips), and Table 18 r* = 0.02 x_bar = 0.5 -> 0.05.
-   - `KNOWN_INCONSISTENCIES` (value kept *as printed*, with the SciPy verdict in the note): Table 2 r* = 0.02 n = 2
-     and r* = 0.05 n = 3 (lambda^2), Table 4 r* = 0.02 n = 0 (lambda), Table 11 r* = 0.1 x = 0.01 (`Phi_oi`; SciPy
-     confirms Nu_oi = 0.0641 is right), and several Table 18 r* = 0.02 / 0.05 entries.
-   - None of these rows are Phase 1 validation targets. A test (`test_phase1_target_rows_are_clean`) enforces that.
-3. **Table 18 at r* = 0.02 and 0.05 differs from SciPy by up to ~23 % (r* = 0.02) and ~6 % (r* = 0.05) at small
-   x_bar.** Lundberg says the high-mode constants for small r* were only graphically extrapolated (1-5 % at best).
-   SciPy satisfies the exact heat balance, so I trust it more there. Those rows are not used as targets.
-4. **Table mapping confirmed from the page images.** Prompt "first kind, inner wall heated, I(Tw,Te)" = Table 11;
-   "fourth kind, outer wall heated, O(qw,Te)" = Table 18. The notebook's hard-coded r* = 0.25 list matches Table 11.
-5. **Correction to my first chat summary:** the axial-conduction coefficient is
-   `1 / (4 (1 - r*)^2 Pe^2)`, **not** `1/Pe^2`. It is already implemented in
-   `AnnulusParameters.axial_coefficient` and the plan. **It has not yet been checked symbolically against the
-   dimensional equation in the notebook.** Do that before relying on it in Step D (a 10-line sympy check).
-6. The 0.5 % level agreement with the published tables, and the 1e-6 agreement with exact limits, mean Step B is
-   trustworthy. The only physics not covered by a published number is the axial-conduction term.
+1. **The OCR text layer of `Lundberg 1963.pdf` is unreliable for digits.** All numbers were read from page images
+   (`tools/render_pdf_pages.py`); the transcription is checked against the paper's own relations by
+   `tests/phase1/test_reference_data.py`.
+2. **The paper contains misprints**, recorded in `annular_cvd/reference/lundberg_tables.py`:
+   - `PAPER_MISPRINTS` (corrected value stored): Table 11 r* = 0.5 `Phi_oi` (3 decimal-point slips); Table 18 r* = 0.02
+     x = 0.05; **new in session 2:** Table 12 r* = 0.02 `Phi_oo` (3 decimal-point slips), r* = 0.25 x = 0.0025 `Nu_oo`
+     (1.300 -> 8.300), r* = 0.1 x = 0.05 `theta_mo` (0.5148 -> 0.575), r* = 0.5 x printed 0.01 -> 0.1; Table 17 r* = 0.05 x
+     printed 0.25 -> 0.025, r* = 0.25 x = 0.1 `theta_mi` (0.05780 -> 0.05575).
+   - `KNOWN_INCONSISTENCIES` (kept as printed, with the SciPy verdict): Tables 2, 4 (eigenvalue rows), Table 11 r* = 0.1
+     x = 0.01 `Phi_oi`, several Table 18 r* = 0.02 / 0.05 entries, and **new:** Table 12 r* = 0.25 x = 0.005 `theta_mo` (printed 0.144,
+     exact 0.1466), r* = 0.25 x = 0.01 `Phi_io` (printed -0.9292, exact -0.0296), r* = 0.5 x = 0.025 `Nu_io`, r* = 0.02 x = 0.01 `Nu_io`.
+   - Some minus signs in Tables 12 and 17 were not legible in the scan; the sign was taken from the physics.
+   - A test makes sure no entry on the list actually agrees, and that every entry on a Phase 1 target carries a verdict.
+3. **Table 18 / 17 at small r* (0.02, 0.05) differs from SciPy by up to ~23 %** at small x_bar (Lundberg says the high-mode
+   constants were only extrapolated for small r*). These rows are not validation targets (r* = 0.1, 0.25, 0.5 are).
+4. **Table mapping**: 1i = Table 11, 1o = Table 12, 4i = Table 17, 4o = Table 18 (`KIND_TO_TABLE`). Your notebook's
+   "first kind with a temperature step at the inner wall" is Table 11.
+5. Table 17 at x_bar = 1e-4 and r* = 0.1, 0.25: the printed `theta_ii`, `Nu_ii` differ from the exact series by 6-9 %
+   (table accuracy at the smallest x_bar); they agree to 1 % from x_bar = 1e-3.
 
 ## Decisions made
 
-- Everything runs in `fenicsx-011` (dolfinx 0.11.0, basix 0.11.0, gmsh 4.15.2, scipy 1.18.0, numpy 2.x, matplotlib,
-  pytest 9.1.1). `larch2024` is not used (no dolfinx there).
-- PyMuPDF was installed into `fenicsx-011` by you with mamba (`conda-forge`).
-- Solve in dimensionless variables: rbar in [r*, 1], xbar = (z/D_h)/(Re Pr). Pe enters only through the axial
-  coefficient.
-- Weight function: `w(rbar) = N rbar (1 - rbar^2 + B ln rbar)`, with `N = 1/(2 M (1 - r*)^2)`;
-  `int w = (1 + r*)/(8 (1 - r*))` (checked numerically).
-- Four fundamental kinds are implemented under the keys `"1i"`, `"1o"`, `"4i"`, `"4o"`
-  (first kind inner/outer step, fourth kind inner/outer heated). Only `"1i"` and `"4o"` have published
-  targets in Phase 1; the other two run and satisfy sanity checks.
+- Dimensionless variables: rbar in [r*, 1], xbar = (z/D_h)/(Re Pr); Pe enters only through the axial coefficient.
+- Weight function `w(rbar) = N rbar (1 - rbar^2 + B ln rbar)`, `N = 1/(2 M (1 - r*)^2)`, `int w = (1 + r*)/(8 (1 - r*))`.
+- Reduced wall fluxes `Phi_i = -2 (1-r*) theta_r(r*)`, `Phi_o = +2 (1-r*) theta_r(1)` (positive = heat into the gas);
+  Nusselt number `Nu_w = Phi_w / (theta_w - theta_m)`.
+- Solver kinds: `"1i"`, `"1o"`, `"4i"`, `"4o"` in `LundbergAnalytical` and `LundbergSolver.for_kind`.
+- All dolfinx version-specific calls live in `annular_cvd/dolfinx_compat.py`; developed on dolfinx 0.11 only.
+- Package layout and phase conventions: see `README.md`.
 
 ## Open items / questions for you
 
-- Agree numeric tolerances for the FEM comparison in Step E (the analytical-vs-paper tolerances are already set in
-  the tests: 0.15 % eigenvalues, 0.5 % Table 11, 1.5 % Table 18).
-- OK to use stabilisation (SUPG or a large Pe such as 1e4 as the "parabolic" case) if plain Galerkin oscillates in the
-  parabolic limit?
-- The other two notebooks (`Temperature evolution with FD velocity.ipynb`, `Velocity and temperature evolution in
-  annulus.ipynb`) were not read. Do they contain code to reuse?
-- Test stub for the analytical module at x_bar = 1e-4 uses a looser tolerance (4 %) because Lundberg himself
-  extrapolated the higher modes there. Tighten later only if you want a stricter check.
-
-## Next steps (resume here)
-
-1. Sympy check of the axial coefficient against the dimensional equation in the legacy notebook (see finding 5).
-2. **Step C:** `mesh_builder.py`, `AnnulusMeshBuilder` (Gmsh in-memory, transfinite, graded toward xbar = 0 and both
-   radial walls; tags `Inlet`, `Outlet`, `InnerWall`, `OuterWall`; `import dolfinx.io.gmsh`; `synchronize()` before
-   `addPhysicalGroup`; unpack `model_to_mesh` defensively).
-3. **Step D:** `solvers/lundberg.py`, `LundbergSolver` (P2 on the dimensionless domain, weak form with every `dx`
-   weighted by `r`, `include_axial_diffusion` toggle, `LinearProblem` with `petsc_options_prefix`, post-processing of
-   theta_m via integrals, not point sums).
-4. **Step E:** compare FEM vs `LundbergAnalytical` vs paper; Pe sweep (1, 10, 100, 1000) for the axial-diffusion
-   toggle; mesh-convergence plot; plots matching LBNL Fig. A2 (r* = 0.25, first kind) and the Table 18 quantities;
-   `examples/phase1_verification.py`.
-5. Do **not** start Phase 2 before you sign off Phase 1 (per the project prompt).
+- Phase 2 (Heaton, Reynolds & Kays 1964; Shah & Farnia 1974): choose the validation targets from those papers. Plan
+  and tolerances to be agreed before coding, as in Phase 1.
+- The two notebooks `Temperature evolution with FD velocity.ipynb` and `Velocity and temperature evolution in annulus.ipynb`
+  (the second is the developing-flow one, relevant to Phase 2) were only skimmed. Reuse anything?
+- Test on dolfinx 0.12 / WSL when you get there; add machines to `ENVIRONMENT.md` and record version differences there.
+- Phase 2 preparation, not started: the Heaton and Shah & Farnia tables will need the same transcription-from-images
+  treatment as Lundberg (Literature PDFs are present). Decide which figures/tables are the targets.
 
 ## Suggested commit
 
 ```bash
-cd /Users/jwager/Developer/Annular-reaction-convection
-git add .gitignore ENVIRONMENT.md PHASE1_PLAN.md STATUS.md parameters.py lundberg_analytical.py data tests tools
-git commit -m "Phase 1 steps A-B: Lundberg reference tables, SciPy analytical solution, tests"
+cd <project root>
+git add -A .gitignore README.md STATUS.md ENVIRONMENT.md pyproject.toml annular_cvd docs tests examples tools
+git commit -m "Phase 1: Lundberg thermal entry, 4 fundamental solutions, analytical + MOL + FEniCSx, axial conduction study"
 ```
 
-`Literature/` PDFs and `Sources/` notebooks were already present and are not touched. If they are large and untracked,
-check `git status` before adding them.
+`Literature/` PDFs and `Sources/` notebooks were already present and are not touched. The first commit also records
+the move from the flat layout to the `annular_cvd/` package (git detects the renames).

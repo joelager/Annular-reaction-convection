@@ -39,7 +39,7 @@ from __future__ import annotations
 import numpy as np
 import scipy.linalg as sla
 
-from parameters import AnnulusParameters
+from annular_cvd.parameters import AnnulusParameters
 
 # (inner-wall BC, outer-wall BC) of the homogeneous eigenproblem
 _EIGEN_BC = {

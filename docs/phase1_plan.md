@@ -1,22 +1,24 @@
 # Phase 1 Plan: Lundberg, McCuen & Reynolds (1963) Thermal Entry Length
 
-> **Status (end of session 1):** Steps A and B are DONE (101 tests passing). Steps C, D and E are NOT started.
-> See `STATUS.md` for results, findings (paper misprints, table mapping), open questions and next steps.
+> **Status (end of session 2): Phase 1 is complete** (342 tests pass), pending your sign-off. This document is the
+> original plan; file names below are from the original flat layout. They now live in the `annular_cvd/` package
+> (see `README.md` for the layout and `STATUS.md` for results, findings and open items).
 
 | Step | State |
 |---|---|
-| A  Reference data transcription (`data/lundberg_tables.py`) | Done |
-| B  `LundbergAnalytical` + `AnnulusParameters` | Done |
-| C  `AnnulusMeshBuilder` | Not started |
-| D  `LundbergSolver` (DOLFINx) | Not started |
-| E  FEM verification, Pe sweep, plots | Not started |
+| A  Reference data transcription (`annular_cvd/reference/lundberg_tables.py`) | Done: Tables 2, 4, 5, 11, 12, 17, 18 |
+| B  `LundbergAnalytical` + `AnnulusParameters` | Done, verified against all four kinds |
+| C  `AnnulusMeshBuilder` | Done (`annular_cvd/mesh_builder.py`, with optional upstream section) |
+| D  `LundbergSolver` (DOLFINx) | Done: first and fourth kind, axial conduction on/off (`annular_cvd/solvers/lundberg.py`) |
+| E  FEM verification, Pe sweep, plots | Done (`examples/phase1/`, `tests/phase1/`) |
+| extra  MOL solver, two-wall case, axial-conduction study for the notebook reactor | Done |
 
 Scope: constant properties, hydrodynamically fully developed (Lamb) annular flow, thermal development only.
 Source of requirements: `agentic_coding_prompt_annular_cvd_reactor_in_fenicsx.md`, Phase 1.
 
 ## 0. Environment (decided)
 
-- Use **only** `/Users/jwager/miniforge3/envs/fenicsx-011/bin/python` for everything in Phase 1. This covers the SciPy analytical module, the DOLFINx solver, the plots and the tests.
+- Use **only** the conda-env interpreter of the current machine (see `ENVIRONMENT.md`; on the Intel Mac this is `/Users/jwager/miniforge3/envs/fenicsx-011/bin/python`) for everything in Phase 1. This covers the SciPy analytical module, the DOLFINx solver, the plots and the tests. Other machines may use other dolfinx versions (e.g. 0.12) and OSes (e.g. WSL), so keep version-specific dolfinx calls behind thin wrappers and follow the portability policy in `ENVIRONMENT.md`.
 - `larch2024` is not used. It has no dolfinx, basix, gmsh, petsc4py or pytest.
 - Verified in `fenicsx-011`: dolfinx 0.11.0, basix 0.11.0, gmsh 4.15.2, scipy 1.18.0, matplotlib 3.11.1, pytest 9.1.1, PIL.
 - PyMuPDF (`import pymupdf`) was installed later in session 1 and is used by `tools/render_pdf_pages.py`.
