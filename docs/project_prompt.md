@@ -5,7 +5,7 @@ Build a modular, object-oriented **FEniCSx (DOLFINx v0.10+)** simulation suite t
 
 Rather than jumping straight to the full reactor, follow a strict **phased verification & validation (V&V) roadmap** mirroring Appendix 6 of LBNL Report 56760:
 1. **Phase 1:** Translate the user's legacy FEniCS Lundberg script to FEniCSx, implement the exact Sturm-Liouville analytical solution in SciPy, and validate against **Lundberg, McCuen & Reynolds (1963)**.
-2. **Phase 2:** Add axisymmetric Navier-Stokes for developing flow and validate against **Heaton, Reynolds & Hays (1964)** and **Shah & Farnia (1974)**.
+2. **Phase 2:** Add axisymmetric Navier-Stokes for developing flow and validate against **Heaton, Reynolds & Kays (1964)** and **Shah & Farnia (1974)**.
 3. **Phase 3:** Add low-Mach-number, temperature-dependent gas properties ($\rho, \mu, k, C_p$) and validate against **Shumway & McEligot (1971)**.
 4. **Phase 4:** Model the **LBNL Report 56760 baseline reactor** ($H_2$ + $\text{SiH}_4$ surface deposition, isothermal rod, no buoyancy).
 5. **Phase 5:** Extend beyond the 2004 model to include **buoyancy (mixed convection)**, **axial conduction / upstream preheating**, and **non-isothermal resistive rod heating + thermal radiation**.
@@ -66,7 +66,7 @@ Follow these modern API rules strictly to avoid deprecation errors:
 
 ---
 
-### Phase 2: Heaton, Reynolds & Hays (1964) & Shah & Farnia (1974) — Developing Flow
+### Phase 2: Heaton, Reynolds & Kays (1964) & Shah & Farnia (1974) — Developing Flow
 **Physics:** Steady, axisymmetric, constant-property Navier-Stokes + Energy with a uniform (flat) inlet velocity profile.
 
 1. **Hydrodynamic Solver (`DevelopingFlowSolver`):**
