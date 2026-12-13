@@ -153,24 +153,44 @@ def fig_four_kinds():
 
 
 def fig_A2():
+    import time
+
     x = np.logspace(-4, np.log10(XMAX), 200)
     rs = 0.25
     fig, ax = plt.subplots(figsize=(5.5, 4))
     ax.semilogx(x, LundbergAnalytical(rs, "1i").evaluate(x)["theta_m"], "k-", lw=2, label="analytical")
-    ax.semilogx(x, mol_for("1i", rs).evaluate(x)["theta_m"], "C2--", label="MOL")
+    t0 = time.perf_counter()
+    mol = mol_for("1i", rs)
+    mol.solve()
+    t_mol = time.perf_counter() - t0
+    ax.semilogx(x, mol.evaluate(x)["theta_m"], "C2--", label="MOL")
+    t0 = time.perf_counter()
+    p = fem_params(rs)
+    fem = LundbergSolver.for_kind(p, "1i")
+    fem.solve()
+    t_fem = time.perf_counter() - t0
     xf = np.logspace(-4, np.log10(XMAX), 50)
-    ax.semilogx(xf, LundbergSolver.for_kind(fem_params(rs), "1i").evaluate(xf)["theta_m"], "C3.", label="FEniCSx")
+    ax.semilogx(xf, fem.evaluate(xf)["theta_m"], "C3.", label="FEniCSx")
     rows = [r for r in T.table_rows("T11", rs) if math.isfinite(r["x"]) and r["x"] <= XMAX]
     ax.semilogx([r["x"] for r in rows], [r["theta_mi"] for r in rows], "ro", ms=4, label="Lundberg Table 11")
     ax.axhline(0.3312, color="grey", ls="--", lw=0.8)
     ax.set_xlabel(r"$\bar x$")
     ax.set_ylabel(r"$\theta_m$")
     ax.set_title("1st kind, inner wall hot, r* = 0.25")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=8, loc="lower right")
     ax.grid(True, which="both", alpha=0.3)
+    ax.text(0.03, 0.97,
+            "MOL: N = 300 cosine grid, x_max = 0.5\n"
+            f"     solve {t_mol:.2f} s\n"
+            f"FEniCSx: {p.n_r}$\\times${p.n_x} P2 quad mesh,\n"
+            "     first cell 2e-5, x_max = 0.5\n"
+            f"     solve {t_fem:.2f} s",
+            transform=ax.transAxes, fontsize=7, va="top", ha="left",
+            bbox=dict(boxstyle="round", fc="white", ec="0.6", alpha=0.9))
     fig.tight_layout()
     fig.savefig(OUT / "fig_fig_A2_first_kind_r025.png", dpi=170)
     plt.close(fig)
+    print(f"A2: MOL {t_mol:.2f} s, FEniCSx {t_fem:.2f} s")
 
 
 def fig_table18():

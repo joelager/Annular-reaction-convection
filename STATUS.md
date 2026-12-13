@@ -5,7 +5,10 @@ Last updated at the end of Phase 1 (session 2). Read this first when resuming; p
 
 ## TL;DR
 
-- **Phase 1 is complete and SIGNED OFF by you** (end of session 2). 342 tests pass (about 45 s).
+- **Phase 2 is implemented and validated; awaiting your sign-off.** 357 tests pass (about 30 s). Developing flow
+  (axisymmetric Navier-Stokes) + simultaneously developing temperature validated against Heaton, Reynolds & Kays (1964)
+  Table 2 (Nu_ii, r* = 0.5, Pr = 0.01/0.7/10) and Shah & Farnia (1974) fully developed friction; see "Phase 2" below.
+- **Phase 1 is complete and SIGNED OFF by you** (end of session 2).
 - All four of Lundberg's fundamental solutions (1st kind inner/outer temperature step, 4th kind inner/outer flux) are
   implemented three independent ways (analytical eigenfunction series, method of lines, FEniCSx) and the analytical
   solution is checked against every printed value of Tables 11, 12, 17 and 18 for r* = 0.1, 0.25, 0.5.
@@ -23,9 +26,11 @@ $PY examples/phase1/phase1_verification.py       # all four kinds: table, 5 figu
 $PY examples/phase1/axial_diffusion_study.py     # axial conduction, reactor case + Pe sweep
 $PY examples/phase1/compare_solvers.py           # r* = 0.25 inner step: table vs analytical vs MOL vs FEniCSx
 $PY examples/phase1/two_wall_fixed_temperature.py
+$PY examples/phase2/phase2_verification.py       # Phase 2: Nu_ii vs Heaton + u_max development (a few minutes)
 ```
 
-Outputs go to `examples/output/phase1/` (git-ignored; regenerate with the commands above).
+Outputs go to `examples/output/phase1/` and `examples/phase2/output/phase2/` (git-ignored; regenerate with the
+commands above).
 
 ## Results
 
@@ -116,7 +121,100 @@ it. (2) Only conduction of heat; axial diffusion of silane has its own Pe_mass =
 4. **Table mapping**: 1i = Table 11, 1o = Table 12, 4i = Table 17, 4o = Table 18 (`KIND_TO_TABLE`). Your notebook's
    "first kind with a temperature step at the inner wall" is Table 11.
 5. Table 17 at x_bar = 1e-4 and r* = 0.1, 0.25: the printed `theta_ii`, `Nu_ii` differ from the exact series by 6-9 %
-   (table accuracy at the smallest x_bar); they agree to 1 % from x_bar = 1e-3.
+
+## Phase 2 (developing flow + simultaneously developing temperature)
+
+New module [`annular_cvd/solvers/developing_flow.py`](annular_cvd/solvers/developing_flow.py):
+`DevelopingFlowSolver(r_star, Re, Pr, ...)`. Two stages on the same structured Gmsh annulus mesh:
+
+1. **Flow:** steady axisymmetric incompressible Navier-Stokes, P2-P1 Taylor-Hood, SNES Newton (bt line search, LU),
+   plug-flow inlet, no-slip both walls, p = 0 gauge on the outlet. Variables u/U_m, p mu U_m/r_o in (rbar, zbar =
+   2(1-r*) Re Z).
+2. **Thermal:** Lundberg energy equation on the computed velocity (axial weight r u_z RePr/(2(1-r*))),
+   second-kind flux Phi = 1 at the heated wall (`kind="2i"`/`"2o"`), theta = k(T - T_in)/(q D_h), linear LU solve.
+
+`evaluate(xbar)` returns theta_m, theta_w, Phi, Nu; `evaluate_flow(Z)` returns u_max, wall shear and
+fRe = 4(1-r*)(|du_o| + r* du_i)/(1+r*) from the momentum balance.
+
+### Validation vs Heaton, Reynolds & Kays Table 2 (Nu_ii, r* = 0.5, Re = 100)
+
+Final results with the FULL energy equation (radial convection term RePr r u_r dtheta/dr included — essential; the
+first implementation omitted it and ran up to 20 % high at small xbar):
+
+| Pr | rel err at xbar = 0.0025 | 0.005 | 0.01 | 0.025 | 0.05 | 0.1 |
+|---|---|---|---|---|---|---|
+| 10 | -2.0 % | -1.5 % | -0.7 % | -0.5 % | -0.2 % | +0.3 % |
+| 0.7 | +10.3 % | +4.9 % | +2.1 % | -1.2 % | -0.6 % | +1.1 % |
+| 0.01 | (no Heaton row) | — | +15.8 % | +12.8 % | +5.0 % | +0.2 % |
+
+- Resolution checks: 2.5x axial refinement (n_x 320 -> 800, first cell 1e-5) changes nothing at Pr = 0.01 and
+  < 0.7 % at Pr = 0.7 down to xbar = 1e-3; radial refinement n_r 64 -> 128 changes Nu < 0.1 % — the small-xbar
+  deviations are Heaton's integral-method error (their own text: the approximate profile "only partially satisfies
+  the boundary conditions"), not our discretisation. The FE value is correctly bracketed at small xbar:
+  thermal-entry (Lundberg 4i) 16.4 < Heaton 19.2 < FE 23.2 at xbar = 1e-3, Pr = 0.7.
+- Global energy balance as a convergence diagnostic (`tools/check_theta_m_conv.py`, `tools/check_flux_balance.py`):
+  the exact integral balance theta_m = 4 r* Phi xbar/(1+r*) (eq. 39, Phi = 1) holds to 1 % on a very fine axial mesh
+  (n_x = 3200, first cell 5e-6) at ALL xbar down to 1e-3, while Nu stays at 23.3 (+21 % vs Heaton 19.22). The
+  64x320 validation mesh shows transient balance errors at xbar <= 0.005 (theta_m/exact up to 1.15) which shrink
+  with n_x but leave Nu nearly unchanged — Nu is dominated by theta_w, not the small theta_m residual.
+- Heaton's own slope index betrays their small-xbar rows (`tools/check_asymptotics.py`): for uniform flux
+  Nu ~ xbar^(-1/2) as xbar -> 0 (wall excess ~ sqrt(xbar) dominates bulk excess ~ xbar). Heaton's Pr = 0.7 row only
+  reaches p = -0.445 at xbar = 1e-4 and -0.39 at 1e-3, i.e. their table falls below the required asymptote —
+  consistent with the integral method under-predicting Nu at small xbar. (FE slope check vs Heaton, Pr 0.7/10 on
+  64x3200: `tools/check_slopes.py`, run in background; to be confirmed.)
+- Heaton Fig. 8 (p. 779) experimental air data (r* = 0.500 squares) hugs their analysis line from xbar ~ 5e-4 up,
+  and the experiments carry +/-6-9 % experimental uncertainty (Re 1000-5500) — the experiments do not resolve the
+  small-xbar discrepancy either way.
+- Working tolerance: **<= 2 % for xbar >= 0.005 at Pr = 10**, **xbar >= 0.01 at Pr = 0.7**, and xbar >= 0.1 at
+  Pr = 0.01; <= 5 % extends to xbar = 0.005 (Pr 0.7) and 0.05 (Pr 0.01).
+- Transcription re-verified against the page image (p. 776, `output_pages/heaton_p14.png`): all Pr = 0.7 values
+  match, and Nu = 1/(theta_ii - theta_mi) holds row by row.
+- Fully developed limits reproduced: Nu_ii = 6.19 vs 6.18, u_max -> 1.50 (Lamb, r* = 0.5), fRe = 23.81 via the shear
+  momentum balance. Wall shears are NOT individually equal; only the combination matches fRe.
+- theta_m matches the exact balance theta_m = 4 r* xbar/(1+r*) (eq. 39) to 3e-3.
+- Do not evaluate Nu within ~the last 20 % of the domain (outlet pollution): xbar_max = 1.5x the largest xbar needed.
+
+### Figures produced (Phase 2)
+
+- `examples/output/phase2/heaton_fig2_right.png` ([`tools/heaton_fig2_right.py`](tools/heaton_fig2_right.py)):
+  Heaton Fig. 2 RH panel (r* = 0.25 velocity development, eq. (8)/(10) analytic lines) with a FEniCSx NS-solve
+  overlay at Re = 1000 (48x300 graded quads, ~27 s solve). FE circles are placed per curve by an L2 best fit
+  over log-spaced zbar (each colour = one gamma_o); at Re = 1000 axial diffusion is O(1/Re) so FE shapes track
+  the boundary-layer solution closely. The "dip" seen in an early version was NOT physical — FE profiles are
+  strictly monotone past the peak (max increase <= 1e-4 over 101 radial points, 5 stations); it was a
+  station-mapping artefact. The residual shape difference (FE slightly fuller in the core) is the
+  elliptic-vs-parabolized (full NS vs Heaton's boundary-layer eq. 8) physics difference, not mesh error.
+- `examples/output/phase2/heaton_fig4.png` ([`tools/heaton_fig4.py`](tools/heaton_fig4.py)): two-panel
+  reproduction of Heaton Fig. 4 (r* = 0.5 and 0.02, developing temperature profiles, phi axes inverted per the
+  original). Key derivations: phi = 2(1-r*)(theta - theta_w) (from Heaton eq. 27, verified against the
+  developed limits phi_out = -0.204 / -0.065 and Nu = 6.19); curves are labelled by eta_0, and since Heaton's
+  xbar(eta_0) is only in his unavailable reference [9], each curve's station is placed by matching the
+  outer-wall plateau phi read off the published figure (bisection on xbar). Details box per panel:
+  "FE solve: 48x240 cells, Re = 100, Pr = 0.7".
+- `examples/output/phase2/typical_mesh.png` ([`tools/plot_mesh.py`](tools/plot_mesh.py)): wireframe of a
+  typical graded 24x60 annulus quad mesh (r* = 0.25) with wall/inlet annotations.
+- Phase 1 A2 figure (`examples/phase1/output/phase1/fig_A2.png`, [`examples/phase1/phase1_verification.py`](examples/phase1/phase1_verification.py)
+  `fig_A2()`): now carries a solver-details box with real timings (upper left): MOL N = 300 cosine grid 0.25 s,
+  FEniCSx 24x96 P2 quad 0.11 s; legend moved to lower right.
+- Diagnostic retained: [`tools/diag_fig4.py`](tools/diag_fig4.py) (r* = 0.5 solver sanity checks used while
+  building Fig. 4).
+
+### Tests (15 new, all pass; suite total 357)
+
+`tests/phase2/test_heaton_reference_data.py` (9): transcription self-consistency of Heaton Table 2.
+`tests/phase2/test_developing_flow.py` (6): fd u_max vs Lamb, fd friction, fd Nu_ii = 6.18, theta_m eq. 39,
+fd Nu_oo = 5.04, heat balance.
+
+### dolfinx 0.11 gotchas recorded during implementation
+
+- `ufl.VectorElement` is gone: use `basix.ufl.element(..., shape=(2,))` + `basix.ufl.mixed_element`.
+- Pressure gauge on a subspace: `fem.locate_dofs_topological((Vp, Vp_c), fdim, facets)` with the collapsed space and
+  fdim; `locate_dofs_geometrical` raises on subspaces.
+- SNES via `fem.petsc.NonlinearProblem(F, w, bcs=bcs, petsc_options={...})`; `snes_type newtonls`,
+  `snes_linesearch_type bt`, `ksp_type preonly`, `pc_type lu`.
+- `progression_ratio` in `mesh_builder.py` had an overflow for large cell counts; rewritten in log space (brentq);
+  geometric sums now verified exact.
+- MUMPS `-mat_mumps_icntl_14` warning with `pc_type lu` is harmless.
 
 ## Decisions made
 
@@ -130,8 +228,14 @@ it. (2) Only conduction of heat; axial diffusion of silane has its own Pe_mass =
 
 ## Open items / questions for you
 
-- Phase 2 (Heaton, Reynolds & Kays 1964; Shah & Farnia 1974): choose the validation targets from those papers. Plan
-  and tolerances to be agreed before coding, as in Phase 1.
+- Phase 2 sign-off: check the corrected Nu_ii table above (the radial-convection bug is fixed) and
+  `examples/phase2/output/phase2/nu_ii_r05.png`; confirm the tolerances (<= 2 % for xbar >= 0.01 at Pr 0.7 and
+  xbar >= 0.005 at Pr 10; <= 5 % for xbar >= 0.05 at Pr 0.01; the Pr 0.01 small-xbar rows deviate because of
+  Heaton's integral method, verified mesh-converged).
+- Shah & Farnia: only the fully developed friction check is done; their developing fRe(x) table/figure is not yet a
+  target (add if wanted).
+- Phase 3 (variable properties, Shumway & McEligot): choose targets; the DevelopingFlowSolver structure is ready to be
+  extended with temperature-dependent properties.
 - The two notebooks `Temperature evolution with FD velocity.ipynb` and `Velocity and temperature evolution in annulus.ipynb`
   (the second is the developing-flow one, relevant to Phase 2) were only skimmed. Reuse anything?
 - Test on dolfinx 0.12 / WSL when you get there; add machines to `ENVIRONMENT.md` and record version differences there.
@@ -143,7 +247,7 @@ it. (2) Only conduction of heat; axial diffusion of silane has its own Pe_mass =
 ```bash
 cd <project root>
 git add -A .gitignore README.md STATUS.md ENVIRONMENT.md pyproject.toml annular_cvd docs tests examples tools
-git commit -m "Phase 1: Lundberg thermal entry, 4 fundamental solutions, analytical + MOL + FEniCSx, axial conduction study"
+git commit -m "Phase 2: developing flow + thermal entry, Heaton Table 2 validation"
 ```
 
 `Literature/` PDFs and `Sources/` notebooks were already present and are not touched. The first commit also records

@@ -21,6 +21,8 @@ No files are written; Gmsh is initialised and finalised inside ``build``.
 """
 from __future__ import annotations
 
+import math
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -36,8 +38,20 @@ def progression_ratio(length: float, n: int, first: float) -> float:
     """Ratio q of a geometric progression with n cells, total ``length`` and first cell ``first``."""
     if first * n >= length * (1.0 - 1e-12):
         return 1.0                                   # uniform mesh is already finer than requested
-    f = lambda q: first * (q**n - 1.0) / (q - 1.0) - length
-    return brentq(f, 1.0 + 1e-7, 10.0, xtol=1e-14, rtol=1e-13)
+    # log-safe form:  first*(q^n - 1)/(q - 1) = length.  Work with s = log(q) >= s0 > 0:
+    #   log(q^n - 1) - log(q - 1) = (n-1) s + log(1 - q^-n) - log(1 - q^-1)
+    # For very large q the correction terms vanish; for s -> 0 the sum -> n * first.
+    s_lo = math.log(1.0 + 1e-10)
+    s_hi = math.log(10.0)
+
+    def f(s):
+        s = min(max(s, s_lo), s_hi)
+        if n * s > 700.0:                                    # q^n would overflow
+            return math.log(first / length) + (n - 1) * s
+        return (math.log(first / length) + (n - 1) * s + math.log1p(-math.exp(-n * s))
+                - math.log1p(-math.exp(-s)))
+    s = brentq(f, s_lo - 1.0, s_hi + 1.0, xtol=1e-14, rtol=1e-13)
+    return math.exp(s)
 
 
 @dataclass

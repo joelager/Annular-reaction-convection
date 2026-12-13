@@ -1,4 +1,4 @@
-ok# Project Environment Notes
+# Project Environment Notes
 
 This project is developed on more than one computer, with more than one FEniCSx version and more than one OS
 (macOS, Windows via WSL, Linux). Nothing in the code or docs may assume a particular machine, user name, path,
@@ -51,7 +51,7 @@ Run from the project root. `pyproject.toml` puts the root on the Python path for
 | Machine | OS / CPU | Env name | Interpreter | dolfinx |
 |---------|----------|----------|-------------|---------|
 | Intel Mac (jwager) | macOS, Intel x86_64 | `fenicsx-011` | `/Users/jwager/miniforge3/envs/fenicsx-011/bin/python` | 0.11.0 |
-| (add WSL / other machines here) | | | | |
+| Windows 11 + WSL2 (jwager) | Ubuntu (WSL2), x86_64; project at `/mnt/c/Users/JWAger/Developer/Annular-reaction-convection` | `fenicsx-011` | `/home/jwager/miniforge3/envs/fenicsx-011/bin/python` | 0.11.0 |
 
 Other envs seen on the Intel Mac: `fenics`, `fenicsx` (older, not used), `larch2024` (no dolfinx; rejected).
 
@@ -78,7 +78,14 @@ It is not needed to run the tests or the solver.
 
 ## Version notes
 
-- (none yet; record dolfinx 0.12 / WSL differences here when found)
+- dolfinx 0.11 on both machines so far; no version differences recorded yet.
+- dolfinx 0.11 API notes from Phase 2 (see STATUS.md "Phase 2" for details): `ufl.VectorElement` removed (use
+  `basix.ufl.element(..., shape=(2,))` + `basix.ufl.mixed_element`); pressure gauge on a subspace needs
+  `locate_dofs_topological((Vp, Vp_c), fdim, facets)` with the collapsed space; nonlinear problems via
+  `fem.petsc.NonlinearProblem(F, w, bcs=..., petsc_options=...)` (SNES).
+- MUMPS option warning (`-mat_mumps_icntl_14` unused when `pc_type lu`) is harmless.
+- Running under `/mnt/c/...` in WSL works despite the "prefer WSL filesystem" rule above; the fenicsx-011 env
+  on the WSL machine is used for all current development.
 
 ## Editor hint
 
