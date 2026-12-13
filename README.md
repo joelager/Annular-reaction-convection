@@ -8,7 +8,7 @@ current progress and how to resume are in [`STATUS.md`](STATUS.md); machine and 
 | Phase | Physics | Verified against | State |
 |---|---|---|---|
 | 1 | Thermal entry, constant properties, Lamb flow (+ optional axial conduction) | Lundberg, McCuen & Reynolds 1963 (4 fundamental solutions) | **done** |
-| 2 | Developing flow (Navier-Stokes, flat inlet) and simultaneously developing temperature | Heaton et al. 1964, Shah & Farnia 1974 | **done, awaiting sign-off** |
+| 2 | Developing flow (Navier-Stokes, flat inlet) and simultaneously developing temperature | Heaton et al. 1964, Shah & Farnia 1974 | **done and signed off** |
 | 3 | Variable-property low-Mach gas | Shumway & McEligot 1971 | not started |
 | 4 | LBNL baseline reactor: H2 + SiH4, isothermal rod | LBNL-56760 | not started |
 | 5 | Buoyancy, unheated entry / upstream preheating, resistively heated rod + radiation | (beyond 2004 model) | not started |

@@ -5,15 +5,17 @@ Last updated at the end of Phase 1 (session 2). Read this first when resuming; p
 
 ## TL;DR
 
-- **Phase 2 is implemented and validated; awaiting your sign-off.** 357 tests pass (about 30 s). Developing flow
+- **Phase 2 is SIGNED OFF by you.** 357 tests pass (about 30 s). Developing flow
   (axisymmetric Navier-Stokes) + simultaneously developing temperature validated against Heaton, Reynolds & Kays (1964)
   Table 2 (Nu_ii, r* = 0.5, Pr = 0.01/0.7/10) and Shah & Farnia (1974) fully developed friction; see "Phase 2" below.
+  Heaton Figs. 2 and 4 also reproduced with FEniCSx overlays; see "Figures produced (Phase 2)".
 - **Phase 1 is complete and SIGNED OFF by you** (end of session 2).
 - All four of Lundberg's fundamental solutions (1st kind inner/outer temperature step, 4th kind inner/outer flux) are
   implemented three independent ways (analytical eigenfunction series, method of lines, FEniCSx) and the analytical
   solution is checked against every printed value of Tables 11, 12, 17 and 18 for r* = 0.1, 0.25, 0.5.
 - Axial conduction is implemented in the FEM solver and studied for your reactor (Pe = 13.66), see below.
-- **Phase 2 has not been started.** It is unblocked now that Phase 1 is signed off; see "Open items" for what to decide first.
+- **Phase 3 has not been started** (variable properties, Shumway & McEligot); the DevelopingFlowSolver structure is
+  ready to be extended with temperature-dependent properties; see "Open items" for what to decide first.
 - You are making the git commit of Phase 1 yourself (see "Suggested commit").
 
 ## How to run things
