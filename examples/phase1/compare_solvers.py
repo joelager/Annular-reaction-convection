@@ -84,7 +84,19 @@ def main():
     ax3.legend(fontsize=7)
     ax3.grid(True, which="both", alpha=0.3)
 
-    fig.tight_layout()
+    note = ("What this shows: four independent methods for the thermal-entry problem\n"
+            "(r*=0.25, inner wall hot, outer wall at inlet T): Lundberg's printed Table 11\n"
+            "(points), his eigenfunction series (black), and two numerical schemes -\n"
+            "method of lines (MOL, radial ODE collocation) and FEniCSx finite elements.\n"
+            "Left: all bulk-temperature curves lie on top of each other and hit the fully\n"
+            "developed value 0.3312 - MOL and FE agree with the published table.\n"
+            "Middle/right: relative differences to the analytical solution; numerical\n"
+            "curves stay within ~1e-3 (bulk) and ~1e-2 (Nusselt) over the range shown.\n"
+            "Axial diffusion is NEGLECTED here (parabolic limit, Pe -> infinity).")
+    fig.text(0.5, 0.995, note, fontsize=7.4, va="top", ha="center",
+             bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.95))
+
+    fig.tight_layout(rect=(0, 0, 1, 0.70))
     outdir = ROOT / "examples" / "output" / "phase1"
     outdir.mkdir(parents=True, exist_ok=True)
     out = outdir / "compare_solvers_r025.png"

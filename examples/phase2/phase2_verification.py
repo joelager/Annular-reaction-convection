@@ -69,7 +69,16 @@ ax.annotate("Difference at small x\u0304 is in the reference:\n"
             "refinement) and satisfies the exact heat balance to 1 %.",
             xy=(2.6e-3, 15.2), xytext=(1.1e-2, 16.8), fontsize=7.2,
             arrowprops=dict(arrowstyle="->", lw=0.8, color="0.3"))
-fig.tight_layout()
+note = ("What this shows: simultaneously developing laminar flow and heat transfer,\n"
+        "annulus r* = 0.5, Re = 100, inner wall heated (4th kind). Lines: FE solution\n"
+        "of Navier-Stokes + energy (velocity AND temperature profiles develop together);\n"
+        "open squares: Heaton, Reynolds & Kays (1964) Table 2. Agreement is within a\n"
+        "few percent; the residual difference at small xbar is in the reference (their\n"
+        "integral method under-predicts Nu there - see annotation on the plot).\n"
+        "Nu decays from the uniform-inlet value toward the fully developed limit.")
+fig.text(0.5, 0.995, note, fontsize=7.4, va="top", ha="center",
+         bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.95))
+fig.tight_layout(rect=(0, 0, 1, 0.80))
 fig.savefig(os.path.join(OUT, "nu_ii_r05.png"), dpi=150)
 
 # ------------------------------------------------- hydrodynamic development, r* = 0.1

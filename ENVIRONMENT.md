@@ -51,9 +51,13 @@ Run from the project root. `pyproject.toml` puts the root on the Python path for
 | Machine | OS / CPU | Env name | Interpreter | dolfinx |
 |---------|----------|----------|-------------|---------|
 | Intel Mac (jwager) | macOS, Intel x86_64 | `fenicsx-011` | `/Users/jwager/miniforge3/envs/fenicsx-011/bin/python` | 0.11.0 |
+| Intel Mac 2 (jwager, `JWAger-m06`) | macOS 26 (Tahoe), Intel x86_64; 16" MacBook Pro 2019 | `fenicsx-011` | `/Users/jwager/miniforge3/envs/fenicsx-011/bin/python` | 0.11.0 |
 | Windows 11 + WSL2 (jwager) | Ubuntu (WSL2), x86_64; project at `/mnt/c/Users/JWAger/Developer/Annular-reaction-convection` | `fenicsx-011` | `/home/jwager/miniforge3/envs/fenicsx-011/bin/python` | 0.11.0 |
 
 Other envs seen on the Intel Mac: `fenics`, `fenicsx` (older, not used), `larch2024` (no dolfinx; rejected).
+Other envs seen on the Intel Mac 2 (`JWAger-m06`): `fenics`, `fenicsx-010`, `fenicsx` (both dolfinx 0.10.0; not used), `cantera`, `isocor`, `uv_test`.
+Note: on this machine `mamba search` could not resolve `fenics-dolfinx=0.11.0` (stale shard index); `conda create` worked.
+The `gmsh` conda package did not ship its Python module into site-packages, so it was installed with pip (`pip install gmsh`).
 
 ## Verified package versions
 
@@ -70,7 +74,21 @@ Intel Mac, env `fenicsx-011` (Python 3.12.13):
 | gmsh     | 4.15.2  |
 | pyvista  | 0.48.4  |
 | meshio   | 5.3.5   |
-| pytest   | 9.1.1   |
+| pytest   | 9.1.1  |
+
+Intel Mac 2 (`JWAger-m06`), env `fenicsx-011` (Python 3.12.16):
+
+| Package  | Version |
+|----------|---------|
+| dolfinx  | 0.11.0  |
+| petsc4py | 3.25.6  |
+| numpy    | 2.5.5   |
+| scipy    | 1.18.1  |
+| matplotlib | 3.11.2 |
+| gmsh     | 4.15.2 (pip) |
+| pytest   | 9.2.0   |
+| pymupdf  | 2.2     |
+| pyvista / meshio | not installed |
 
 Additional packages needed in any env: **PyMuPDF** (`import pymupdf`, install with mamba from conda-forge),
 used only by `tools/render_pdf_pages.py` to render PDF pages (the text layer of the Lundberg PDF is unreliable).

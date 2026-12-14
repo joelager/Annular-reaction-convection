@@ -132,7 +132,17 @@ def main():
     a2.set_title("Same, in Lundberg's coordinate")
     a2.legend(fontsize=8)
     a2.grid(True, which="both", alpha=0.3)
-    fig.tight_layout()
+    note = ("What this shows: bulk gas temperature in the reactor geometry (D_h = 12 mm,\n"
+            "Pe = 13.66, inner wall hot from z = 0). Three models:\n"
+            "  black - parabolic, axial conduction OFF (Lundberg reference);\n"
+            "  red   - axial conduction ON, inlet Dirichlet at the step (old notebook set-up);\n"
+            "  blue  - axial conduction ON, gas enters far upstream (adiabatic upstream walls,\n"
+            "          gas pre-heats by conduction ahead of the hot section).\n"
+            "Left: physical coordinate z; right: Lundberg's z*. At this Pe axial conduction\n"
+            "shifts the heating downstream and matters at the few-percent level.")
+    fig.text(0.5, 0.995, note, fontsize=7.4, va="top", ha="center",
+             bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.95))
+    fig.tight_layout(rect=(0, 0, 1, 0.78))
     fig.savefig(outdir / "axial_diffusion_reactor.png", dpi=200)
 
     # ------------------------------------------------------------------ Pe sweep figure
@@ -159,7 +169,15 @@ def main():
     b2.set_title("Effect of axial conduction vs Pe")
     b2.legend(fontsize=8)
     b2.grid(True, which="both", alpha=0.3)
-    fig.tight_layout()
+    note = ("What this shows: when does axial conduction matter? Left: ratio of bulk\n"
+            "temperature with axial conduction (inlet at step) to the parabolic solution,\n"
+            "vs z/D_h - values below 1 mean axial conduction slows the heating. Right:\n"
+            "relative difference to parabolic at z*=0.01 and at the 90% heating point,\n"
+            "vs Pe = Re*Pr; grey line = the reactor value Pe = 13.66. Effect shrinks as\n"
+            "1/Pe and is negligible for Pe > ~100.")
+    fig.text(0.012, 0.985, note, fontsize=7.4, va="top", ha="left",
+             bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.95))
+    fig.tight_layout(rect=(0, 0, 1, 0.78))
     fig.savefig(outdir / "axial_diffusion_pe_sweep.png", dpi=200)
     print("wrote figures and csv to", outdir)
 

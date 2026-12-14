@@ -109,7 +109,16 @@ def main():
     ax2.legend(fontsize=8)
     ax2.grid(True, which="both", alpha=0.3)
 
-    fig.tight_layout()
+    note = ("What this shows: both walls held at the same fixed temperature T_w - a\n"
+            "linear superposition of Lundberg's two first-kind solutions.\n"
+            "Left: reduced bulk temperature rises from 0 toward 1 (gas approaches T_w);\n"
+            "the 'both walls' curve is the sum of the inner-only and outer-only steps.\n"
+            "Open circles: Lundberg Table 11 values for the inner-only case.\n"
+            "Right: local Nusselt numbers decay from the thermal-entry value toward\n"
+            "the fully developed limit as the gas heats up. Axial diffusion OFF.")
+    fig.text(0.5, 0.995, note, fontsize=7.4, va="top", ha="center",
+             bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.95))
+    fig.tight_layout(rect=(0, 0, 1, 0.78))
     outdir = ROOT / "examples" / "output" / "phase1"
     outdir.mkdir(parents=True, exist_ok=True)
     png = outdir / "two_wall_fixed_T_r025.png"

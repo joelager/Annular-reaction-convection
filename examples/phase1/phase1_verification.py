@@ -147,7 +147,15 @@ def fig_four_kinds():
     for ax in axs[1]:
         ax.set_xlabel(r"$\bar x = (z/D_h)/(Re\,Pr)$")
     axs[0, 0].legend(fontsize=8)
-    fig.tight_layout()
+    note = ("What this shows: bulk temperature vs downstream distance for all four\n"
+            "Lundberg fundamental solutions (r*=0.25), from three independent sources:\n"
+            "analytical eigenfunction series (line), MOL (dash), FEniCSx P2 FE (dots)\n"
+            "and Lundberg's printed tables (open circles). All agree within plotting\n"
+            "line width. Axial diffusion OFF (parabolic, Pe->inf). theta_m rises from\n"
+            "0 (inlet) toward its fully developed value.")
+    fig.text(0.012, 0.985, note, fontsize=7.4, va="top", ha="left",
+             bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.95))
+    fig.tight_layout(rect=(0, 0, 1, 0.86))
     fig.savefig(OUT / "fig_theta_m_four_kinds.png", dpi=170)
     plt.close(fig)
 
@@ -180,13 +188,17 @@ def fig_A2():
     ax.legend(fontsize=8, loc="lower right")
     ax.grid(True, which="both", alpha=0.3)
     ax.text(0.03, 0.97,
+            "What this shows: the LBNL Fig. A2 verification case. MOL and FEniCSx FE\n"
+            "methods agree with each other and with Lundberg's printed Table 11\n"
+            "(red points); grey dash = fully developed value 0.3312.\n"
+            "AXIAL DIFFUSION OFF (parabolic limit) in all curves.\n"
             "MOL: N = 300 cosine grid, x_max = 0.5\n"
             f"     solve {t_mol:.2f} s\n"
             f"FEniCSx: {p.n_r}$\\times${p.n_x} P2 quad mesh,\n"
             "     first cell 2e-5, x_max = 0.5\n"
             f"     solve {t_fem:.2f} s",
             transform=ax.transAxes, fontsize=7, va="top", ha="left",
-            bbox=dict(boxstyle="round", fc="white", ec="0.6", alpha=0.9))
+            bbox=dict(boxstyle="round", fc="lightyellow", ec="0.6", alpha=0.9))
     fig.tight_layout()
     fig.savefig(OUT / "fig_fig_A2_first_kind_r025.png", dpi=170)
     plt.close(fig)
@@ -208,7 +220,14 @@ def fig_table18():
         ax.grid(True, which="both", alpha=0.3)
         ax.set_xlabel(r"$\bar x$")
     axs[0, 0].legend(fontsize=8)
-    fig.tight_layout()
+    note = ("What this shows: 4th-kind solution with the OUTER wall uniformly heated\n"
+            "(constant heat flux), inner wall adiabatic, for three radius ratios.\n"
+            "Lines = analytical eigenfunction series, open circles = Lundberg Table 18.\n"
+            "The series reproduces every printed value, including the induced (inner)\n"
+            "wall quantities theta_mo and Nu_io. Axial diffusion OFF (parabolic).")
+    fig.text(0.012, 0.985, note, fontsize=7.4, va="top", ha="left",
+             bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.95))
+    fig.tight_layout(rect=(0, 0, 1, 0.86))
     fig.savefig(OUT / "fig_table18_fourth_kind_outer.png", dpi=170)
     plt.close(fig)
 
@@ -239,7 +258,14 @@ def fig_convergence(quick=False):
         ax.set_ylabel(f"max rel. error of {t} at xbar = 0.01, 0.05, 0.25")
         ax.grid(True, which="both", alpha=0.3)
         ax.legend()
-    fig.tight_layout()
+    note = ("What this shows: FEniCSx FE error vs mesh size (1/n_r), parabolic case.\n"
+            "Symbols slope ~2: the P2 elements give 2nd-order convergence in both the\n"
+            "bulk temperature and the wall Nusselt number - the discretisation error\n"
+            "shrinks by 4x on each 2x refinement, confirming mesh independence of the\n"
+            "Phase-1 FE results. Axial diffusion OFF.")
+    fig.text(0.012, 0.985, note, fontsize=7.4, va="top", ha="left",
+             bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.95))
+    fig.tight_layout(rect=(0, 0, 1, 0.84))
     fig.savefig(OUT / "fig_mesh_convergence.png", dpi=170)
     plt.close(fig)
 
@@ -262,6 +288,14 @@ def fig_field():
     ax.set_xlabel(r"$\bar x$")
     ax.set_ylabel(r"$\bar r$")
     ax.set_title("FEniCSx temperature field (white dashes: analytical isotherms 0.1, 0.3, 0.5)", fontsize=8)
+    ax.text(0.02, 0.03,
+            "What this shows: FE temperature field for the 1st-kind case (inner wall\n"
+            "hot, r*=0.25). Heat diffuses radially from the hot inner wall while being\n"
+            "advected downstream; the white dashed analytical isotherms (0.1/0.3/0.5)\n"
+            "overlay the FE contours, confirming the field-level agreement.\n"
+            "Axial diffusion OFF (parabolic).",
+            transform=ax.transAxes, fontsize=7, va="bottom", ha="left",
+            bbox=dict(boxstyle="round", fc="lightyellow", ec="0.5", alpha=0.92))
     fig.tight_layout()
     fig.savefig(OUT / "fig_temperature_field.png", dpi=170)
     plt.close(fig)
