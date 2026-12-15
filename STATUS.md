@@ -14,8 +14,18 @@ Last updated at the end of Phase 1 (session 2). Read this first when resuming; p
   implemented three independent ways (analytical eigenfunction series, method of lines, FEniCSx) and the analytical
   solution is checked against every printed value of Tables 11, 12, 17 and 18 for r* = 0.1, 0.25, 0.5.
 - Axial conduction is implemented in the FEM solver and studied for your reactor (Pe = 13.66), see below.
-- **Phase 3 has not been started** (variable properties, Shumway & McEligot); the DevelopingFlowSolver structure is
-  ready to be extended with temperature-dependent properties; see "Open items" for what to decide first.
+- **Phase 3 is in progress** (session 5). Done: Shumway & McEligot TABLE I transcribed and its internal
+  normalisation cracked (Nu_i = Phi_i/(1 - theta_m), theta = (T - Te)/(Twi - Te), see
+  `annular_cvd/reference/shumway_data.py`); property correlations module `annular_cvd/properties.py`
+  (air power laws + legacy VBA H2/SiH4 + frozen `ConstantProperties`, unit-tested); monolithic 3-field
+  (u, p, T) P2-P1-P2 SNES solver `annular_cvd/solvers/variable_property.py` with continuation in T_wall
+  and a Lamb-inlet option; verification ladder in `tests/phase3/` (17 tests pass).
+- Phase 3 finding so far: TABLE I is a CONSTANT-PROPERTY solution — the cp run must freeze the air
+  properties at 300 K while the wall is HEATED (T_w/T_e = 1.5). Setting T_wall = T_e (the first attempt)
+  gives no driving temperature difference, so Nu is a 0/0 ratio and garbage. TABLE I's heat-transfer
+  blocks also require the Lamb (fully developed) inlet profile, not uniform. Remaining: rerun
+  `examples/phase3/phase3_verification.py` with the corrected cp recipe (edited, outputs stale), fine-mesh
+  check at 60x300 (80x400 was SIGKILLed for memory), then agree cp-vs-TABLE-I tolerances.
 - You are making the git commit of Phase 1 yourself (see "Suggested commit").
 
 ## How to run things
@@ -29,12 +39,35 @@ $PY examples/phase1/axial_diffusion_study.py     # axial conduction, reactor cas
 $PY examples/phase1/compare_solvers.py           # r* = 0.25 inner step: table vs analytical vs MOL vs FEniCSx
 $PY examples/phase1/two_wall_fixed_temperature.py
 $PY examples/phase2/phase2_verification.py       # Phase 2: Nu_ii vs Heaton + u_max development (a few minutes)
+$PY examples/phase3/phase3_verification.py       # Phase 3: TABLE I cp validation + heated run (10-20 min)
 ```
 
 Outputs go to `examples/output/phase1/` and `examples/phase2/output/phase2/` (git-ignored; regenerate with the
 commands above).
 
 ## Results
+
+### Phase 3 (variable properties, Shumway & McEligot 1971) — in progress
+
+- TABLE I, Solution 1,I transcribed from the page image (`output_pages/shumway/p07.png`) into
+  `annular_cvd/reference/shumway_data.py` with self-consistency tests. Printed columns for the 1,I block:
+  x+, Phi_i, -Phi_o, theta_m, Nu_i, Nu_o, with the identity **Nu_i = Phi_i/(1 - theta_m)** verified to
+  < 0.5 % on every row (this is what fixed the column mapping). Known misprints: x+ rows 0.0025/0.005 in
+  the 1,I block should read 0.00025/0.0005 (otherwise Nu is non-monotone).
+- TABLE I's heat-transfer blocks assume a **hydrodynamically fully developed (Lamb) inlet profile** —
+  with a uniform inlet the entrance Nu_i came out ~4x too high. The solver takes `inlet_profile="lamb"`.
+- **Constant-property recipe (session 5):** a constant-property solution is independent of the wall
+  excess, so the cp run freezes air properties at 300 K (`properties.ConstantProperties`) with
+  T_w/T_e = 1.5. The first attempt used T_wall = T_e: no driving difference, Nu was a 0/0 ratio and the
+  "errors" vs TABLE I (up to 600 %, non-monotone, mesh-noisy) were meaningless. The corrected comparison
+  had not been rerun at the end of the session — the example is edited but its outputs are stale.
+- Solver: monolithic 3-field (u, p, T) P2-P1-P2, SNES + continuation in T_wall (4 steps), first axial
+  cell 1e-4 (nondimensional), graded radial mesh. Wall flux by one-sided difference inside the first
+  radial cell; Nu_i = q"_i D_h/(k(T_m)(T_wi - T_m)) — same post-processing for both runs so run-to-run
+  comparisons are normalisation-free.
+- Tests: `tests/phase3/` — 17 (reference data 6, properties 6, solver verification ladder 5). Known
+  open item: the H2 alpha test allows rel 0.15 because the VBA hard-wires alpha = 1.554e-4 while its own
+  correlations give 1.706e-4.
 
 ### Analytical solution vs the printed tables (all four kinds)
 
@@ -236,8 +269,10 @@ fd Nu_oo = 5.04, heat balance.
   Heaton's integral method, verified mesh-converged).
 - Shah & Farnia: only the fully developed friction check is done; their developing fRe(x) table/figure is not yet a
   target (add if wanted).
-- Phase 3 (variable properties, Shumway & McEligot): choose targets; the DevelopingFlowSolver structure is ready to be
-  extended with temperature-dependent properties.
+- Phase 3 (in progress): rerun `examples/phase3/phase3_verification.py` with the corrected constant-property
+  recipe (frozen air properties + heated wall); fine mesh 60x300 (80x400 was killed for memory). If the cp curve
+  misses TABLE I beyond ~5-10 % in the entrance, check the wall-gradient probe (one-sided difference; consider a
+  DG0 gradient projection) and the k-temperature in the Nu normalisation. Then agree tolerances and sign off.
 - The two notebooks `Temperature evolution with FD velocity.ipynb` and `Velocity and temperature evolution in annulus.ipynb`
   (the second is the developing-flow one, relevant to Phase 2) were only skimmed. Reuse anything?
 - Test on dolfinx 0.12 / WSL when you get there; add machines to `ENVIRONMENT.md` and record version differences there.
@@ -250,6 +285,15 @@ fd Nu_oo = 5.04, heat balance.
 cd <project root>
 git add -A .gitignore README.md STATUS.md ENVIRONMENT.md pyproject.toml annular_cvd docs tests examples tools
 git commit -m "Phase 2: developing flow + thermal entry, Heaton Table 2 validation"
+```
+
+Phase 3 work so far (uncommitted at session end):
+
+```bash
+git add annular_cvd/reference/shumway_data.py annular_cvd/properties.py \
+        annular_cvd/solvers/variable_property.py tests/phase3 examples/phase3 \
+        docs/phase3_plan.md README.md STATUS.md
+git commit -m "Phase 3 (in progress): Shumway TABLE I data, properties, variable-property solver; cp-recipe fix"
 ```
 
 `Literature/` PDFs and `Sources/` notebooks were already present and are not touched. The first commit also records

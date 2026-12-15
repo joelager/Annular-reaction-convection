@@ -9,7 +9,7 @@ current progress and how to resume are in [`STATUS.md`](STATUS.md); machine and 
 |---|---|---|---|
 | 1 | Thermal entry, constant properties, Lamb flow (+ optional axial conduction) | Lundberg, McCuen & Reynolds 1963 (4 fundamental solutions) | **done** |
 | 2 | Developing flow (Navier-Stokes, flat inlet) and simultaneously developing temperature | Heaton et al. 1964, Shah & Farnia 1974 | **done and signed off** |
-| 3 | Variable-property low-Mach gas | Shumway & McEligot 1971 | not started |
+| 3 | Variable-property low-Mach gas | Shumway & McEligot 1971 | **in progress** (solver, properties, TABLE I transcription done; cp-run validation vs TABLE I awaiting rerun, see `docs/phase3_plan.md` and STATUS.md) |
 | 4 | LBNL baseline reactor: H2 + SiH4, isothermal rod | LBNL-56760 | not started |
 | 5 | Buoyancy, unheated entry / upstream preheating, resistively heated rod + radiation | (beyond 2004 model) | not started |
 
@@ -24,11 +24,11 @@ annular_cvd/                 the package (import annular_cvd ...; used straight 
   solvers/lundberg.py        LundbergSolver: DOLFINx FEM, 1st and 4th kind, optional axial conduction
   solvers/lundberg_mol.py    MOLSolver: finite-volume method of lines (SciPy), no dolfinx needed
   solvers/developing_flow.py DevelopingFlowSolver: axisymmetric NS (P2-P1 SNES) + thermal entry, 2nd-kind flux
-  reference/                 published reference values + their provenance (lundberg_tables.py, heaton_tables.py)
-  # later phases add: solvers/variable_property.py, solvers/cvd_reactor.py,
-  #                   properties/ (H2, SiH4 transport data), reference/shumway_*.py ...
-tests/phase1/  tests/phase2/  pytest suite per phase
-examples/phase1/  examples/phase2/   runnable scripts; output to examples/output/phaseN/ (git-ignored)
+  solvers/variable_property.py VariablePropertySolver: low-Mach NS + energy, variable rho/mu/k/cp (SNES, T_wall continuation, Lamb inlet option)
+  properties.py              air power laws, legacy VBA H2/SiH4 correlations, ConstantProperties (frozen) — UFL-ready
+  reference/                 published reference values + their provenance (lundberg_tables.py, heaton_tables.py, shumway_data.py)
+tests/phase1/  tests/phase2/  tests/phase3/    pytest suite per phase
+examples/phase1/  examples/phase2/  examples/phase3/   runnable scripts; output to examples/output/phaseN/ (git-ignored)
 docs/                        project prompt (phase plan), phase plans and results notes
 tools/                       helper scripts (PDF page rendering used to transcribe the tables)
 Literature/  Sources/        papers and the legacy notebooks (read-only inputs)
@@ -46,6 +46,7 @@ $PY examples/phase1/phase1_verification.py          # table + figures, all four 
 $PY examples/phase1/axial_diffusion_study.py        # effect of axial conduction for the notebook reactor
 $PY examples/phase1/compare_solvers.py              # table vs analytical vs MOL vs FEniCSx, r* = 0.25
 $PY examples/phase2/phase2_verification.py          # Phase 2: Nu_ii vs Heaton + u_max development (a few minutes)
+$PY examples/phase3/phase3_verification.py          # Phase 3: TABLE I cp validation + heated run (10-20 min)
 ```
 
 `pyproject.toml` puts the project root on the Python path for pytest, so no installation step is needed. Scripts in
