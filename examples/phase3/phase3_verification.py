@@ -89,17 +89,22 @@ def run(T_wall, n_r, n_x, n_cont, first_cell_x=1e-4, props=None):
     return s
 
 
-def nu_curve(solver):
-    """Nu_i = q"_i D_h / (k_m (T_wi - T_m)) at the comparison stations."""
+def nu_curve(solver, frac: float = 0.5):
+    """Nu_i = q"_i D_h / (k_m (T_wi - T_m)) at the comparison stations.
+
+    q"_i from a one-sided difference across the FIRST radial cell: the probe
+    sits at r_i + frac*dr with dr the physical width of that cell.  (r_breaks
+    are dimensionless rbar = r/r_o.)
+    """
     _, _, T_fun = solver._scalars()
-    dr = (solver.amesh.r_breaks[1] - solver.amesh.r_breaks[0]) * solver.r_o * 0.5
+    dr = (solver.amesh.r_breaks[1] - solver.amesh.r_breaks[0]) * solver.r_o
     out = []
     for zz in z:
         zb = zz / solver.r_o
         T_w = solver._pe.eval(T_fun, np.array([[r_star, zb, 0.0]]))[0]
         T_in_cell = solver._pe.eval(
-            T_fun, np.array([[r_star + dr / solver.r_o, zb, 0.0]]))[0]
-        q_w = -solver.props.k(T_w) * (T_in_cell - T_w) / dr
+            T_fun, np.array([[r_star + frac * dr / solver.r_o, zb, 0.0]]))[0]
+        q_w = -solver.props.k(T_w) * (T_in_cell - T_w) / (frac * dr)
         b = solver.bulk(zz)
         out.append(q_w * D_h / (solver.props.k(b["T_m"])
                                 * (b["Tw_inner"] - b["T_m"])))

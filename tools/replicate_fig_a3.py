@@ -36,6 +36,8 @@ for stale in ("fig_a3_re_dependence.png", "u_max_r01.png", "nu_ii_r05.png"):
     if os.path.exists(p):
         os.remove(p)
 
+from annular_cvd.solvers.parabolic_vr0 import ParabolicVR0FDSolver
+
 # ------------------------------------------------------------- reference data
 lit = np.loadtxt(os.path.join(ROOT, "Sources", "old calculations",
                               "v_Del_data_lit.txt"))
@@ -48,7 +50,14 @@ fd_plot = fd[::20]
 
 Z_EVAL = np.logspace(-4, -1, 13)
 
-fig, ax = plt.subplots(figsize=(7.0, 4.8))
+fig, ax = plt.subplots(figsize=(7.6, 5.2))
+
+# scipy replication of the legacy v_r = 0 parabolic FD solver (the solid
+# black line of Fig. A3)
+fd_scipy = ParabolicVR0FDSolver(r_star=0.1, Re=100.0, n_r=300, n_z=1500,
+                                Z_max=0.15, first_cell_Z=1e-5).solve()
+ax.plot(fd_scipy["Z"], fd_scipy["u_max"], "-", color="0.3", lw=1.6,
+        label="FD $v_r=0$, scipy replication")
 for re, color, n_x, fc in ((100.0, "C0", 600, 2e-5),
                            (400.0, "C1", 600, 5e-6),
                            (1000.0, "C2", 600, 2e-6)):
@@ -77,7 +86,17 @@ ax.set_ylim(1.0, 1.6)
 ax.set_xlabel(r"$Z = (z/D_h)/Re$")
 ax.set_ylabel(r"$v_{\mathrm{crit}}/\bar{v} = u_{max}/U_m$")
 ax.set_title(r"Replica of LBNL-56760 Fig. A3: developing velocity, $r^* = 0.1$")
-ax.legend(fontsize=8, loc="upper left")
+ax.legend(fontsize=7, loc="lower right")
+# note explaining why the FE lags the parabolic curves at small Z (upper left)
+ax.annotate(
+    "FE (full elliptic NS) lags at small $Z$: axial\n"
+    "momentum diffusion, absent in the parabolic\n"
+    "FD/literature methods, delays boundary-layer\n"
+    "growth; gap shrinks with increasing $Re$.",
+    xy=(3e-4, 1.19), xytext=(1.3e-4, 1.50),
+    fontsize=6.5, color="0.25",
+    arrowprops=dict(arrowstyle="->", color="0.5", lw=0.8))
+fig.tight_layout()
 fig.tight_layout()
 fig.savefig(os.path.join(OUT, "fig_a3_replica.png"), dpi=150)
 print("figure written to", os.path.join(OUT, "fig_a3_replica.png"))

@@ -5,8 +5,18 @@
 > remaining work are in [`STATUS.md`](STATUS.md) ("Phase 3" section); the short version:
 > TABLE I transcribed and self-consistent, solver + properties done, 17 tests pass. The
 > constant-property run must freeze the air properties at 300 K with the wall HEATED
-> (`properties.ConstantProperties`, T_w/T_e = 1.5) — the corrected comparison rerun was still
-> pending at the end of session 5. The historical notes below are kept for provenance.
+> (`properties.ConstantProperties`, T_w/T_e = 1.5). Session 7 fixed a MAJOR solver bug (missing
+> r_o factor in the advection terms — mesh is in nondimensional coordinates but the weak forms
+> used dimensional velocity; see STATUS.md); after the fix the cp validation vs TABLE I PASSES
+> (Nu_i within ~4% at 7/8 stations, mesh-converged) and the full variable-property FE run
+> (`tools/shumway_fe_full.py`) is done qualitatively vs the digitised curves. Session 7 also added
+> the **Fig. A4 FD first pass**:
+> a scipy port of the legacy VBA parabolic solver
+> (`annular_cvd/solvers/parabolic_vr0_coupled.py` + `tools/replicate_fig_a4.py`) reproduces the
+> LBNL report's Fig. A4 (simultaneous T+v development, theta_m / p+ / reduced wall fluxes) — the
+> theta_m panel matches the report's shape and range; reduced-flux normalisation is still
+> reconstructed. The full 3-field FEniCSx solve remains the accurate target. The historical
+> notes below are kept for provenance.
 
 ## What Phase 3 adds
 
@@ -78,7 +88,10 @@ temperature, built directly on the Phase 2 solver's structure.
    (this catches coupling bugs before variable properties enter).
 2. Mild heating: small property ratio, compare against a perturbation estimate.
 3. Full Shumway case: `Nu_i/Nu_i,cp` and `f Re` vs x+ against `Shumway_lit.txt`, with the VBA
-   `Shumway_calc.txt` overlaid (the new Fig. A4).
+   `Shumway_calc.txt` overlaid (the new Fig. A4). First step done (session 7): the VBA-style FD
+   code itself has been ported to scipy (`annular_cvd/solvers/parabolic_vr0_coupled.py`) and the
+   LBNL Fig. A4 case reproduced — see `tools/replicate_fig_a4.py` and
+   `examples/output/phase3/fig_a4_fd_replica.png`.
 
 **F. Tests and outputs**: `tests/phase3/`, `examples/phase3/phase3_verification.py`, figures and table in
 `examples/output/phase3/`.

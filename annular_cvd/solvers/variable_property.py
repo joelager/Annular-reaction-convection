@@ -233,13 +233,24 @@ class VariablePropertySolver:
                         0.5 * (u_r.dx(1) + u_z.dx(0)), u_r / r)
 
             visc = sum(2.0 * a * b for a, b in zip(strain_u(), stress_v())) * mu
-            conv = rho * ((u_r * u_r.dx(0) + u_z * u_r.dx(1)) * v_r
-                          + (u_r * u_z.dx(0) + u_z * u_z.dx(1)) * v_z)
+            # Same coordinate scaling as the energy equation: the physical
+            # convective term rho (u.grad_x) u becomes rho r_o (u.grad_xbar) u
+            # after multiplying the momentum equation by r_o**2 (viscous term
+            # unchanged, pressure gradient rescaled -- p is a gauge unknown).
+            conv = rho * self.r_o * ((u_r * u_r.dx(0) + u_z * u_r.dx(1)) * v_r
+                                     + (u_r * u_z.dx(0) + u_z * u_z.dx(1)) * v_z)
 
             F_mom = (conv * r + visc * r - p * (v_r.dx(0) + v_r / r + v_z.dx(1)) * r) * dx
 
             # --- energy
-            energy = (rho * cp * (u_r * T.dx(0) + u_z * T.dx(1)) * s * r
+            # NOTE on scaling: the mesh coordinates are rbar = r/r_o, zbar = z/r_o,
+            # so UFL derivatives are w.r.t. rbar/zbar.  The physical equation
+            #   rho cp u.grad_x T = div_x(k grad_x T)
+            # with x = r_o * xbar becomes (after multiplying by r_o**2)
+            #   rho cp (r_o u).grad_xbar T = div_xbar(k grad_xbar T).
+            # The advection coefficient therefore carries a factor r_o; without
+            # it conduction dominates by 1/r_o (~100x for r_o = 10 mm).
+            energy = (rho * cp * self.r_o * (u_r * T.dx(0) + u_z * T.dx(1)) * s * r
                       + kk * r * (T.dx(0) * s.dx(0) + T.dx(1) * s.dx(1))) * dx
 
             F = F_mom + cont * q * r * dx + energy

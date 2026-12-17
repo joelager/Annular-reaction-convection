@@ -46,3 +46,23 @@ blocks of Tables 12 and 17, and the eigen-constant columns of Tables 2-5.
    verdict of the SciPy solution in the note). Decisive typographical fixes are listed in `PAPER_MISPRINTS`
    (corrected value stored). A test makes sure a listed entry really disagrees and that every Phase 1 target entry
    carries a verdict.
+
+## `nouar_data.py`
+
+Reference data from
+
+> C. Nouar, M. Ould-Rouis, A. Salem, "Laminar axial developing flow in annuli",
+> Int. J. Engng Sci. 33, 1517-1534 (1995).  (`Literature/Nouar 1995 Hydrodynamic entrance length.pdf`)
+
+| Item | Content |
+|---|---|
+| `TABLE2_DELTA` | bulge measure Delta x 100 at Z_N = 0.016/0.032/0.048, Re_N = 20/100/500 (dash -> nan) |
+| `TABLE3_R` | radial position R of the U_max bulge, same stations |
+| `FIG3A_Z`, `FIG3A_RE_N` | stations of the full-NS profiles in Fig. 3(a), Re_N = 100 |
+
+Normalisation (paper p. 1519): R = r/r_o, Z_N = z/r_o, U = u/u0, Re_N = u0 r_o / nu.
+Conversion to project conventions (D_h = 2 r_o (1-N), N = r_i/r_o = r*):
+`Re_Dh = 2 (1 - N) Re_N` and the project zbar = 2 (1 - r*) Re Z equals the
+paper's Z_N exactly.  Helpers: `re_dh(Re_N)`, `to_project_Z(Z_N, Re_N)`,
+`to_paper_Z(Z, Re_Dh)`.  Used by `tools/compare_nouar.py` (Phase 2 full-NS
+cross-check, see `docs/phase2_plan.md`).

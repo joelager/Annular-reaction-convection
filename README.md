@@ -8,8 +8,8 @@ current progress and how to resume are in [`STATUS.md`](STATUS.md); machine and 
 | Phase | Physics | Verified against | State |
 |---|---|---|---|
 | 1 | Thermal entry, constant properties, Lamb flow (+ optional axial conduction) | Lundberg, McCuen & Reynolds 1963 (4 fundamental solutions) | **done** |
-| 2 | Developing flow (Navier-Stokes, flat inlet) and simultaneously developing temperature | Heaton et al. 1964, Shah & Farnia 1974 | **done and signed off** |
-| 3 | Variable-property low-Mach gas | Shumway & McEligot 1971 | **in progress** (solver, properties, TABLE I transcription done; cp-run validation vs TABLE I awaiting rerun, see `docs/phase3_plan.md` and STATUS.md) |
+| 2 | Developing flow (Navier-Stokes, flat inlet) and simultaneously developing temperature | Heaton et al. 1964, Shah & Farnia 1974, Nouar et al. 1995 (full-NS) | **done and signed off** |
+| 3 | Variable-property low-Mach gas | Shumway & McEligot 1971 | **in progress** (solver, properties, TABLE I transcription done; cp-run validation vs TABLE I PASSES — Nu_i within ~4% at 7/8 stations; variable-property FE run vs digitised data qualitative, see `docs/phase3_plan.md` and STATUS.md) |
 | 4 | LBNL baseline reactor: H2 + SiH4, isothermal rod | LBNL-56760 | not started |
 | 5 | Buoyancy, unheated entry / upstream preheating, resistively heated rod + radiation | (beyond 2004 model) | not started |
 
@@ -47,6 +47,9 @@ $PY examples/phase1/axial_diffusion_study.py        # effect of axial conduction
 $PY examples/phase1/compare_solvers.py              # table vs analytical vs MOL vs FEniCSx, r* = 0.25
 $PY examples/phase2/phase2_verification.py          # Phase 2: Nu_ii vs Heaton + u_max development (a few minutes)
 $PY examples/phase3/phase3_verification.py          # Phase 3: TABLE I cp validation + heated run (10-20 min)
+$PY tools/shumway_fe_full.py                        # Phase 3: variable-property FE vs digitised Shumway curves (10-20 min)
+$PY tools/replicate_fig_a4.py                       # legacy VBA parabolic solver: LBNL report Fig. A4 replica
+$PY tools/compare_fd_fe_fig_a4.py                   # FD vs FE bulk temperature for the same gas/flow case
 ```
 
 `pyproject.toml` puts the project root on the Python path for pytest, so no installation step is needed. Scripts in

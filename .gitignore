@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 examples/**/output/
 output_pages/
+# scratch console-output files (_x.txt etc.)
+_*

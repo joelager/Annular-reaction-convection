@@ -1,20 +1,53 @@
 # Project Status / Handoff
 
-Last updated at the end of Phase 1 (session 2). Read this first when resuming; project layout and conventions are in
+Last updated in session 7 (Phase 3). Read this first when resuming; project layout and conventions are in
 [`README.md`](README.md), machine/interpreter notes in [`ENVIRONMENT.md`](ENVIRONMENT.md).
 
 ## TL;DR
 
-- **Fig. A3 of LBNL-56760: PARTIALLY replicated (session 6, OPEN).** `tools/replicate_fig_a3.py`
+- **Phase 3 major solver bug FIXED (session 7).** The variable-property solver's energy and
+  momentum advection terms were missing a factor r_o: the mesh is in nondimensional coordinates
+  (rbar = r/r_o, zbar = z/r_o) but the weak forms used dimensional velocity. Effect: conduction
+  beat convection by ~100x; thermal boundary layer 100x too thin; FE Nu_i 3.5-4x too high; FE
+  theta_m at the Fig A4 outlet was 0.194 instead of 0.391. After the fix: cp validation vs
+  Shumway TABLE I PASSES (Nu_i within ~4% at 7/8 stations; x+ = 1e-4 is +8.9%, a
+  wall-gradient resolution limit; mesh-converged 0.4%); all 17 phase-3 tests pass; the full
+  variable-property FE run (`tools/shumway_fe_full.py`) gives theta_m / Nu_i /
+  Nu_i/Nu_i,cp ~ 1.07-1.17 / f Re curves against the digitised Shumway data (qualitative —
+  exact case parameters pending, PARKED below).
+- **PARKED (user, session 7):** exact `Shumway_lit.txt` column meanings / the case Shumway's
+  heated Nu curves represent, and the f Re definition for the paper comparison — user cannot
+  answer now; resolvable later from the Shumway PDF itself.
+
+- **Fig. A3 of LBNL-56760: fully resolved (session 7).** `tools/replicate_fig_a3.py`
   computes u_max/U_m vs Z (r* = 0.1, flat inlet, full elliptic NS at Re = 100/400/1000) and
-  overlays Heaton (1964), Shah & Farnia (1971) and the report's v_r = 0 FD line, read from the
-  VBA-era exports `Sources/old calculations/v_Del_data_{lit,calc}.txt`;
-  `examples/output/phase2/fig_a3_replica.png`. Settled: literature points plot correctly and for
-  Z in 1e-2..1e-1 the FE converges to the Lamb value 1.5673 (good agreement); the FE lag at small
-  Z is the boundary-layer approximation of the references vs full NS (gap shrinks with Re).
-  **OPEN: the FD line from `v_Del_data_calc.txt` does not match the FD line printed in Fig. A3
-  (provenance/normalisation to be checked); revisit next session.** Details in
-  `docs/phase2_plan.md`.
+  overlays Heaton (1964), Shah & Farnia (1971), the report's v_r = 0 FD export and — new —
+  the scipy replication of the legacy parabolic FD solver
+  (`annular_cvd/solvers/parabolic_vr0.py`, `ParabolicVR0FDSolver`, 4 tests in
+  `tests/phase2/test_parabolic_vr0.py`). Physics audit vs the papers: Heaton and Shah & Farnia
+  both use the boundary-layer approximation (no axial momentum diffusion) but RETAIN v_r;
+  the LBNL FD additionally sets v_r = 0; our FE is full elliptic NS. The FE-vs-literature
+  small-Z lag is physical (Re -> infinity boundary-layer limit), not an error.
+  **FD replication:** curve shape matches `v_Del_data_calc.txt` to < 0.008 in u_max/U_m;
+  the legacy export's plateau 1.5752 does not correspond to r* = 0.1 (Lamb 1.5673; 1.5752
+  ~ r* 0.086), so the old export's normalisation is the source of the previous mismatch.
+  Details in `docs/phase2_plan.md`.
+- **Nouar 1995 full-NS benchmark (session 7).** Nouar, Ould-Rouis & Salem
+  (Int. J. Engng Sci. 33, 1517) solve the annular hydrodynamic entrance problem
+  with the FULL Navier-Stokes equations at N = 0.8, Re_N = 10-500 — the
+  independent full-NS check that the boundary-layer literature cannot give.
+  `tools/compare_nouar.py` + `annular_cvd/reference/nouar_data.py` (Table 2/3,
+  Fig. 3a transcription) produce `examples/output/phase2/nouar_comparison.png`.
+  IMPORTANT normalisation (initially wrong, user caught it): the paper's
+  Re = u0 r_o / nu, so Re_Dh = 2(1-N)Re_N and project zbar = 2(1-r*)ReZ is
+  exactly the paper's Z_N.  FE reproduces the entrance bulge (two near-wall
+  maxima + interior concavity, Delta = U_max - U_min rising then decaying,
+  correct Re ordering), confirming the paper's central claim with an
+  independent solver; peak Delta ~0.09-0.12 vs paper's ~0.096, profiles fully
+  developed by Z_N = 0.245 like their Fig. 3(a).  Residual ~0.01-0.02
+  differences attributed to the diffusivity of their 61x61 SOR/upwind-
+  vorticity scheme (our FE is mesh-converged; inlets match — eqs. 22a-c).
+  Details in `docs/phase2_plan.md`.
 - **Phase 2 is SIGNED OFF by you.** 357 tests pass (about 30 s). Developing flow
   (axisymmetric Navier-Stokes) + simultaneously developing temperature validated against Heaton, Reynolds & Kays (1964)
   Table 2 (Nu_ii, r* = 0.5, Pr = 0.01/0.7/10) and Shah & Farnia (1974) fully developed friction; see "Phase 2" below.
@@ -24,7 +57,7 @@ Last updated at the end of Phase 1 (session 2). Read this first when resuming; p
   implemented three independent ways (analytical eigenfunction series, method of lines, FEniCSx) and the analytical
   solution is checked against every printed value of Tables 11, 12, 17 and 18 for r* = 0.1, 0.25, 0.5.
 - Axial conduction is implemented in the FEM solver and studied for your reactor (Pe = 13.66), see below.
-- **Phase 3 is in progress** (session 5). Done: Shumway & McEligot TABLE I transcribed and its internal
+- **Phase 3 is in progress** (sessions 5-7). Done: Shumway & McEligot TABLE I transcribed and its internal
   normalisation cracked (Nu_i = Phi_i/(1 - theta_m), theta = (T - Te)/(Twi - Te), see
   `annular_cvd/reference/shumway_data.py`); property correlations module `annular_cvd/properties.py`
   (air power laws + legacy VBA H2/SiH4 + frozen `ConstantProperties`, unit-tested); monolithic 3-field
@@ -69,8 +102,58 @@ commands above).
 - **Constant-property recipe (session 5):** a constant-property solution is independent of the wall
   excess, so the cp run freezes air properties at 300 K (`properties.ConstantProperties`) with
   T_w/T_e = 1.5. The first attempt used T_wall = T_e: no driving difference, Nu was a 0/0 ratio and the
-  "errors" vs TABLE I (up to 600 %, non-monotone, mesh-noisy) were meaningless. The corrected comparison
-  had not been rerun at the end of the session — the example is edited but its outputs are stale.
+  "errors" vs TABLE I (up to 600 %, non-monotone, mesh-noisy) were meaningless.
+- **Corrected cp rerun (session 7) — VALIDATION FAILS, solver bug exposed.**
+  `examples/phase3/phase3_verification.py` rerun with the corrected recipe (Lamb inlet,
+  `ConstantProperties`, T_w/T_e = 1.5, 40x200 and 60x300): Nu_i comes out ~3.5-4.0x ABOVE
+  TABLE I at every station (144 vs 41.7 at x+ = 1e-4, 18.7 vs 7.1 at x+ = 0.05), mesh-converged
+  to <1 % for x+ <= 0.005. Diagnosis (`tools/diag_theta_m.py`): the FE bulk temperature barely
+  rises (theta_m = 0.011 at x+ = 0.05 where TABLE I gives 0.253) while the one-sided wall
+  gradient implies Nu ~ 144 — the near-wall temperature field and the bulk enthalpy rise are
+  inconsistent by a factor ~20, i.e. the FE thermal solution is not conserving energy in this
+  configuration. The earlier "uniform inlet gives Nu ~4x too high" observation (session 5) was
+  the same symptom misdiagnosed: the Lamb inlet did not fix it, so the defect is in the thermal
+  solve/post-processing chain, not the inlet profile. Suspects to check next: (1) `bulk()`
+  radial evaluation points vs the actual mesh coordinates (rbar vs physical r) for this
+  r_o = 10 mm case; (2) missing stabilization/consistency of the energy equation at
+  Pe ~ 200 (no SUPG in the `energy` term of `variable_property.py`); (3) the continuation
+  BC application with n_cont = 1. This is THE blocking item for Phase 3 sign-off.
+- **ROOT CAUSE FOUND AND FIXED (session 7): missing r_o factor in the advection terms.**
+  The mesh is built in nondimensional coordinates (rbar = r/r_o, zbar = z/r_o) but the
+  energy and momentum weak forms used dimensional velocity, so UFL derivatives are
+  w.r.t. rbar/zbar while the physical equation needs x = r_o*xbar. Multiplying the
+  physical equation by r_o**2 gives rho cp (r_o u).grad_xbar T = div_xbar(k grad_xbar T);
+  the factor r_o (0.01 m) was missing, making conduction beat convection by ~1/r_o = 100x
+  - exactly the Q_wall/Q_enthalpy ~ 99 diagnostic. `variable_property.py` now multiplies
+  both the energy and momentum convective terms by self.r_o (with explanatory comments).
+  A clean linear thermal probe (`tools/diag_thermal.py`) with the fix reproduces TABLE I
+  theta_m to <0.2% at x+ = 0.05 and 0.1. Full cp verification rerun after the fix
+  (`examples/output/phase3/phase3_summary.txt`): Nu_i now within ~4% of TABLE I at all
+  stations except the first (x+ = 1e-4: +8.9%, a wall-gradient resolution limit),
+  mesh-converged (coarse->fine 0.4%). NOTE: the earlier session-7 FE theta_m = 0.194 in the
+  Fig A4 FD-vs-FE comparison was produced by the broken solver and must be rerun.
+- **Shumway-case variable-property FE run (session 7, plan step E.3)** — `tools/shumway_fe_full.py`,
+ outputs `examples/output/phase3/shumway_fe_full.{png,txt}`. FE theta_m follows the digitised
+ Shumway curve within ~0.01-0.03 in theta (FE slightly HIGHER: 0.3405 vs 0.3120 at x+ = 0.1)
+ and Nu_i is consistently above the digitised curve (7.6 vs 4.6 at x+ = 0.1) with
+ Nu_i/Nu_i,cp ~ 1.07-1.17. Caveats: (a) the digitised `Shumway_lit.txt` Nu column comes from
+ Shumway's fully-heated curves, not exactly the T_w/T_e = 1.5 wall-temperature case — the
+ comparison is qualitative until the exact case parameters are confirmed (plan step A, gate 1);
+ (b) the FE f Re from the pressure field (~1.2) needs a proper definition check (developing
+ vs apparent friction, momentum-thickness integral) before comparing with the paper's
+ hydrodynamic-entry block. The 0.391-outlet-theta Fig A4 FE number above is from the same
+ fixed solver.
+- Tests: the rung-2 monotonicity test on the coarse smoke mesh was relaxed to allow the
+ ~0.1 K post-processing wiggle (bulk T now nearly saturates with the corrected solver);
+ all 17 phase-3 tests pass.
+- **PARKED (user, session 7):** the two open questions — (a) exact meaning of the
+  `Shumway_lit.txt` columns / the exact case Shumway's heated Nu curves represent, and
+  (b) the f Re definition to compare against the paper — are ON HOLD: the user cannot
+  answer them right now. They remain gate 1 for the quantitative Shumway comparison but do
+  NOT block other Phase 3 work; the FE-vs-digitised comparison above stands as qualitative.
+  Route to resolve without user input when work resumes: render/inspect the Shumway paper
+  pages (`tools/render_pdf_pages.py`) for the heated-case parameters and friction definitions
+  directly from the PDF.
 - Solver: monolithic 3-field (u, p, T) P2-P1-P2, SNES + continuation in T_wall (4 steps), first axial
   cell 1e-4 (nondimensional), graded radial mesh. Wall flux by one-sided difference inside the first
   radial cell; Nu_i = q"_i D_h/(k(T_m)(T_wi - T_m)) — same post-processing for both runs so run-to-run
@@ -78,6 +161,36 @@ commands above).
 - Tests: `tests/phase3/` — 17 (reference data 6, properties 6, solver verification ladder 5). Known
   open item: the H2 alpha test allows rel 0.15 because the VBA hard-wires alpha = 1.554e-4 while its own
   correlations give 1.706e-4.
+- **Fig. A4 FD vs FE (session 7):** the full 3-field FEniCSx solve
+  (`VariablePropertySolver`, `H2Properties`, uniform inlet, same geometry/flow) gives
+  theta_m(outlet) = 0.194 vs the FD parabolic solver's 0.270 with the MASS-WEIGHTED bulk
+  temperature (0.317 with the legacy velocity-weighted A23 form) — FE converged under a
+  [SUPERSEDED, session 7 fix: that FE run used the solver with the missing r_o advection
+  factor; after the fix FE theta_m(outlet) = 0.391 vs FD 0.270 — the FE now predicts MORE
+  bulk heating than the parabolic FD in this strong-heating H2 case, reversing the earlier
+  conclusion; see the ROOT CAUSE bullet above.]
+  48x240 -> 96x480 mesh doubling (0.1944 -> 0.1942). `bulk_temperature(mass_weighted=True)`
+  in `parabolic_vr0_coupled.py` now uses the enthalpy-flow definition
+  T_b = int rho(T) T v r dr / int rho(T) v r dr (mass_weighted=False keeps the VBA form).
+  The remaining ~1.4x FD overprediction is physics, not post-processing: (1) v_r = 0 forbids
+  the thermal expansion that FE continuity div(rho u) = 0 captures, and (2) the VBA scheme
+  drops dk/dr dT/dr and lags properties one step. The FD energy diagnostic
+  (`tools/diag_a4_balance.py fd`) shows the wall-flux integral is inconsistent with the
+  theta_m curve — the parabolic scheme's temperature field is not enthalpy-consistent.
+  Note the FD curve matching the digitised Shumway points is a coincidence of case
+  differences (air, Lamb inlet, r* = 0.25), not a validation.
+- **Fig. A4 FD first pass (session 7):** a scipy port of the legacy VBA parabolic solver is now in
+  `annular_cvd/solvers/parabolic_vr0_coupled.py` (`ParabolicVR0CoupledSolver`: v_r = 0, implicit
+  tridiagonal marching of the coupled (A2)/(A3) momentum+energy equations with lagged H2 properties,
+  dp/dz by Newton superposition for constant mass flow; LBNL geometry r_i = 3 mm, r_o = 12.5 mm,
+  T_rod = 730 °C, 2 slpm). `tools/replicate_fig_a4.py` reproduces the LBNL report's Fig. A4:
+  theta_m rises from ~2e-3 to ~0.32 and saturates at zbar ~ 0.1 (matching the A4 left panel's
+  shape and range), p+ rises ~3 decades, and the reduced wall-flux panels show the outer wall
+  rising to a ~5e-2 plateau with the inner wall near 1-2. Outputs in
+  `examples/output/phase3/fig_a4_fd_replica*.{png,txt}`. Known deviations from the paper's exact
+  conventions: the reduced-flux normalisation/sign is reconstructed (q_i = -k dT/dr, heat into the
+  gas) and the VBA scheme drops dk/dr dT/dr and dmu/dr — the full 3-field FEniCSx solve remains the
+  accurate target.
 
 ### Analytical solution vs the printed tables (all four kinds)
 
