@@ -5,6 +5,16 @@ Last updated at the end of Phase 1 (session 2). Read this first when resuming; p
 
 ## TL;DR
 
+- **Fig. A3 of LBNL-56760: PARTIALLY replicated (session 6, OPEN).** `tools/replicate_fig_a3.py`
+  computes u_max/U_m vs Z (r* = 0.1, flat inlet, full elliptic NS at Re = 100/400/1000) and
+  overlays Heaton (1964), Shah & Farnia (1971) and the report's v_r = 0 FD line, read from the
+  VBA-era exports `Sources/old calculations/v_Del_data_{lit,calc}.txt`;
+  `examples/output/phase2/fig_a3_replica.png`. Settled: literature points plot correctly and for
+  Z in 1e-2..1e-1 the FE converges to the Lamb value 1.5673 (good agreement); the FE lag at small
+  Z is the boundary-layer approximation of the references vs full NS (gap shrinks with Re).
+  **OPEN: the FD line from `v_Del_data_calc.txt` does not match the FD line printed in Fig. A3
+  (provenance/normalisation to be checked); revisit next session.** Details in
+  `docs/phase2_plan.md`.
 - **Phase 2 is SIGNED OFF by you.** 357 tests pass (about 30 s). Developing flow
   (axisymmetric Navier-Stokes) + simultaneously developing temperature validated against Heaton, Reynolds & Kays (1964)
   Table 2 (Nu_ii, r* = 0.5, Pr = 0.01/0.7/10) and Shah & Farnia (1974) fully developed friction; see "Phase 2" below.

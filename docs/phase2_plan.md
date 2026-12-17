@@ -81,6 +81,33 @@ Rationale for looser thermal tolerances than Phase 1: Heaton's results come from
 not an exact series, so the published numbers themselves carry a few per cent of method error.
 This will be confirmed in the first comparison run before the tolerances are frozen.
 
+## Fig. A3 replica (session 6, follow-up) — OPEN ITEM: FD-line provenance
+> **Status: figure produced, but the FD line plotted from `v_Del_data_calc.txt` does not yet
+> match the FD line printed in Fig. A3 of LBNL-56760. To be revisited.** The literature points
+> and the FE curves are settled; only the "calc" line provenance is open (possible candidates:
+> different Z normalisation in the old export, a different r*, or the export belonging to a
+> different figure/run).
+
+Fig. A3 of LBNL-56760 (development of u_max/U_m in Z at r* = 0.1, flat inlet) is
+reproduced by `tools/replicate_fig_a3.py` -> `examples/output/phase2/fig_a3_replica.png`.
+
+- **Reference data source:** the plotted points and FD line are NOT hand-digitised; they come from
+  the VBA-era exports `Sources/old calculations/v_Del_data_lit.txt` (cols 1-2 = Heaton et al. 1964,
+  cols 3-4 = Shah & Farnia 1971) and `Sources/old calculations/v_Del_data_calc.txt` (the report's
+  own v_r = 0 finite-difference line, plateau 1.575).
+- **FE model at three Re** (100, 400, 1000; 80x600 graded mesh, full elliptic Navier-Stokes).
+- **Findings:**
+  1. For Z between ~1e-2 and 1e-1 the FE curves, the report's FD line and the literature points all
+     converge to the Lamb fully developed value 1.5673 — good agreement.
+  2. At small Z (≲ 1e-2) the FE curves lag the FD line and the literature points, worst at low Re.
+     Cause: Heaton (integral method) and Shah & Farnia (Patankar-Spalding marching) both use the
+     **boundary-layer approximation** (axial momentum diffusion neglected); the FE solves the full
+     elliptic NS where axial viscous diffusion smears the inlet vorticity and delays boundary-layer
+     growth. The effect shrinks with increasing Re (the curves move toward the FD line as Re grows),
+     confirming it is the Re -> infinity boundary-layer limit. The FE curve is mesh-converged
+     (< 1 % between 48x300 and 80x600), so the offset is physical, not numerical.
+  3. The FE curve is Re-universal for Z >~ 2e-3 (curves collapse when plotted in Z), as required.
+
 ## Deliverables / sign-off
 
 1. `annular_cvd/reference/heaton_tables.py` + updated `annular_cvd/reference/README.md` (provenance, misprints).
